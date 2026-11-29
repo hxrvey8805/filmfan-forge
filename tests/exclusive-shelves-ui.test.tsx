@@ -122,20 +122,20 @@ it('onboarding cannot silently move an existing title, but succeeds after remova
   await waitFor(async () => expect(await shelves()).toEqual(['favourite','watching']));
 });
 
-it.each(['Blade Runner 2049','Eraserhead','Peaky Blinders'])('top search opens %s in Ask your Geek without adding or moving any title', async name => {
+it.each(['Blade Runner 2049','Eraserhead','Peaky Blinders'])('top search opens %s in Focus room without adding or moving any title', async name => {
   await preview.from('user_titles').delete().eq('title_id',title.id);
   await add('watched'); await add('favourite');
   const before = (await preview.from('user_titles').select().eq('user_id',owner)).data;
   await home();
   const selectedTab = screen.getByRole('tab',{selected:true}).textContent;
-  fireEvent.click(screen.getByRole('button',{name:'Find a title to ask your geek'}));
-  const search = screen.getByRole('dialog',{name:'Ask your geek'});
+  fireEvent.click(screen.getByRole('button',{name:'Find a title for Focus'}));
+  const search = screen.getByRole('dialog',{name:'Focus room'});
   fireEvent.change(within(search).getByRole('textbox'),{target:{value:name}});
   const result = await within(search).findByRole('button',{name:new RegExp(name)});
   await act(async () => fireEvent.click(result));
   const setup = screen.getByRole('dialog',{name});
   expect(within(setup).getByRole('button',{name:'Enter room'})).toBeTruthy();
-  expect(within(setup).getByLabelText('Your position')).toBeTruthy();
+  expect(within(setup).queryByLabelText('Your position')).toBeNull();
   expect((await preview.from('user_titles').select().eq('user_id',owner)).data).toEqual(before);
   expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(selectedTab);
 });

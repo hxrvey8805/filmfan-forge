@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {planFixture} from './pro-access-fixture';
 vi.mock('@/hooks/use-pro-access',()=>({useProAccess:()=>planFixture('annual')}));
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WatchingSpotlight } from '../src/components/WatchingSpotlight';
 import { FocusRoom } from '../src/components/FocusRoom';
@@ -34,7 +34,7 @@ it('keeps the same personal geek on Home, in a title and in Focus despite old ti
   }
   expectAllGeeks('jedi');
   fireEvent.click(screen.getByRole('button', { name: 'Next currently watching title' }));
-  expect(screen.getByRole('button', { name: 'Ask your geek about Series' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Open Focus room for Series' })).toBeTruthy();
   view.rerender(scenes(series.title));
   expectAllGeeks('jedi');
   fireEvent.click(screen.getByRole('button', { name: 'Outfit' }));
@@ -70,14 +70,14 @@ it('uses the saved profile look, or Arcade if only a retired title override exis
   expect(choice('Arcade').checked).toBe(true);
 });
 
-it('keeps the room style with the viewer across titles and leaves the watching Geek and running timer intact', () => {
+it('keeps the room style with the viewer across titles and leaves the watching Geek and running timer intact', async () => {
   const room = (viewer: string, title: string, active = false) => <GeekViewer.Provider value={viewer}>
     <FocusRoom key={title} title={title} episodeLabel="Movie" active={active} validPosition />
   </GeekViewer.Provider>;
   localStorage.setItem('cinegeek.geek.v1.viewer-a', 'jedi');
   const view = render(room('viewer-a', 'First movie'));
   view.rerender(room('viewer-a', 'First movie', true));
-  fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
+  await act(async()=>{fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));});
   const geek = view.container.querySelector('.room-force-lift');
   expect(geek).toBeTruthy();
   expect(screen.queryByRole('button', {name: /Room style:/})).toBeNull();
@@ -85,6 +85,8 @@ it('keeps the room style with the viewer across titles and leaves the watching G
   fireEvent.click(screen.getByRole('button', { name: 'Room style: Original' }));
   fireEvent.click(screen.getByRole('button', { name: 'Deep Navy' }));
   view.rerender(room('viewer-a', 'First movie', true));
+  expect(screen.getByRole('button', { name: 'Start focus' })).toBeTruthy();
+  await act(async()=>{fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));});
   expect(screen.getByRole('button', { name: 'End focus' })).toBeTruthy();
   expect(view.container.querySelector('.room-force-lift')).toBeTruthy();
   expect(screen.getByRole('group', { name: /watches the glowing TV.*Deep Navy/ })).toBeTruthy();

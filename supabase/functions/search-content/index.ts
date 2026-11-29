@@ -29,7 +29,7 @@ serve(async (req) => {
       
       const data = await response.json();
       return new Response(
-        JSON.stringify({ runtime: data.runtime || 120 }),
+        JSON.stringify({ runtime: data.runtime || null }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -45,7 +45,7 @@ serve(async (req) => {
       
       const data = await response.json();
       return new Response(
-        JSON.stringify({ runtime: data.runtime || 45 }),
+        JSON.stringify({ runtime: data.runtime || null }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

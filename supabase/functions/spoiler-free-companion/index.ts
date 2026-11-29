@@ -1,3 +1,4 @@
+import {COMPANION_CHAT_ENABLED,retiredCompanionResponse} from '../_shared/companion-retired.ts';
 import { readPaged } from '../_shared/paged-data.ts';
 import {CompanionWorkDeferred} from '../_shared/companion-work.ts';
 import {databaseWatchCheckpoints,resumeWatchGenerator} from '../_shared/watch-checkpoints.ts';
@@ -134,6 +135,7 @@ async function earlierStoryNotes(db: SupabaseClient, position: ViewingPosition, 
 }
 
 serve(async req => {
+  if(req.method!=='OPTIONS'&&!COMPANION_CHAT_ENABLED)return retiredCompanionResponse();
   if (req.method === 'OPTIONS') return new Response(null, { headers });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   let allowance: Awaited<ReturnType<typeof beginQuestionAllowance>> | undefined;

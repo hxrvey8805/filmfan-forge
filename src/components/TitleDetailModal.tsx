@@ -1,9 +1,5 @@
-import { useCompanion } from "@/hooks/use-companion";
-import { useQuestionAllowance } from "@/hooks/use-question-allowance";
-import { CompanionTimestamp } from "@/components/CompanionTimestamp";
-import { RoomChat, RoomPositionEditor } from "./RoomChat";
 import "./screening-room.css";
-import { formatTimestamp as formatPosition, type ViewingPosition } from "../../supabase/functions/_shared/companion";
+import { type ViewingPosition } from "../../supabase/functions/_shared/companion";
 import { useState, useEffect, useRef, useContext } from "react";
 import { GeekViewer } from "@/hooks/use-geek-outfit";
 import { startingPosition, saveBookmark } from "@/lib/viewing-bookmark";
@@ -11,7 +7,6 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MoreHorizontal, ArrowLeft, Armchair } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import { FocusRoom } from "./FocusRoom";
 import { GeekWardrobe } from "./GeekWardrobe";
 import { PosterArtwork } from "./PosterArtwork";
@@ -48,22 +43,16 @@ interface TitleDetailModalProps {
 }
 
 const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFavourites, onAddToWatchList, onMoveToCurrentlyWatching, onMoveToWatched, sourceList }: TitleDetailModalProps & { viewer: string | null }) => {
-  const navigate = useNavigate();
   const panel = useRef<HTMLDivElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [inRoom, setInRoom] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [editingTime, setEditingTime] = useState(false);
   const roomToggle = useRef<HTMLButtonElement>(null);
-  const positionButton = useRef<HTMLButtonElement>(null);
   function enterRoom() {
     setInRoom(true);
     backButton.current?.focus();
   }
   function leaveRoom() {
-    setChatOpen(false);
-    setEditingTime(false);
     setInRoom(false);
     requestAnimationFrame(() => roomToggle.current?.focus());
   }
@@ -86,8 +75,6 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
       el?.style.removeProperty("--room-viewport-top");
     };
   }, [inRoom]);
-  const [remainingFree, setRemainingFree] = useState<number | null>(null);
-  const allowance = useQuestionAllowance(open);
   
   const [point, setPoint] = useState(() => startingPosition(viewer, title));
   const selectedSeason = String(point.seasonNumber ?? "");
@@ -100,11 +87,8 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
     setPoint(next);
     saveBookmark(viewer, next);
   }
-  const [maxRuntime, setMaxRuntime] = useState(120);
-  const [inputValid, setTimestampValid] = useState(true);
-  const timestampValid = inputValid && point.seconds <= maxRuntime * 60;
+  const [maxRuntime, setMaxRuntime] = useState<number | null>(null);
   const position = title.type === "movie" || point.episodeNumber !== undefined ? point : null;
-  const { ask, messages, isLoading, loadingMessage, historyError } = useCompanion(position, open && timestampValid);
 
   // Fetch seasons for TV shows
   useEffect(() => {
@@ -156,7 +140,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
   // Fetch runtime
   useEffect(() => {
     let active = true;
-    setMaxRuntime(title.type === 'movie' ? 180 : 120);
+    setMaxRuntime(null);
     const fetchRuntime = async () => {
       try {
         if (title.type === 'movie') {
@@ -166,7 +150,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
           if (!active) return;
           if (error) throw error;
-          const runtime = data.runtime || 120;
+          const runtime = data.runtime || null;
           setMaxRuntime(runtime);
         } else if (selectedSeason && selectedEpisode) {
           const { data, error } = await supabase.functions.invoke('search-content', {
@@ -179,7 +163,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
           if (!active) return;
           if (error) throw error;
-          const runtime = data.runtime || 45;
+          const runtime = data.runtime || null;
           setMaxRuntime(runtime);
         }
       } catch (error) {
@@ -191,60 +175,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
     return () => { active = false; };
   }, [title.id, title.type, selectedSeason, selectedEpisode]);
 
-  // Load AI usage and conversation history when modal opens
-  useEffect(() => {
-    if (open) {
-      loadAIUsage();
-    }
-  }, [open, title.id, title.type]);
-
-  // Listen for custom event from Companion page
-  useEffect(() => {
-    const handleQuestionAsked = () => {
-      loadAIUsage();
-    };
-
-    window.addEventListener('questionAsked', handleQuestionAsked);
-    return () => window.removeEventListener('questionAsked', handleQuestionAsked);
-  }, []);
-
-  const loadAIUsage = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const today = new Date().toISOString().split('T')[0];
-      const { data: aiUsage } = await supabase
-        .from('user_ai_usage')
-        .select('questions_today, last_reset_date')
-        .eq('user_id', user.id)
-        .single();
-
-      if (aiUsage) {
-        // Reset if new day
-        if (aiUsage.last_reset_date !== today) {
-          setRemainingFree(5);
-        } else {
-          setRemainingFree(Math.max(0, 5 - aiUsage.questions_today));
-        }
-      } else {
-        setRemainingFree(5);
-      }
-    } catch (error) {
-      console.error('Error loading AI usage:', error);
-      setRemainingFree(5); // Default to 5 if error
-    }
-  };
-
-  const timestamp = formatPosition(point.seconds);
-
   const episodeLabel = title.type === "tv" ? `S${selectedSeason} · E${selectedEpisode}` : "Movie";
-  const handleAskQuestion = async (question: string) => {
-    const data = await ask(question, timestamp);
-    if (data.remainingFreeQuestions !== undefined) setRemainingFree(data.remainingFreeQuestions);
-    return data.stale ? undefined : data.conversation?.id;
-  };
-
   const listAction = sourceList === "watching" && onMoveToWatched
     ? { label: "Mark as watched", run: () => { onMoveToWatched(title); onOpenChange(false); } }
     : sourceList === "watchlist" && onMoveToCurrentlyWatching
@@ -258,8 +189,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
         onEscapeKeyDown={event => {
           if (!inRoom) return;
           event.preventDefault();
-          if (chatOpen) setChatOpen(false);
-          else leaveRoom();
+          leaveRoom();
         }}
         onOpenAutoFocus={event => {
           event.preventDefault();
@@ -277,15 +207,16 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
           <div className="w-8 h-11 shrink-0 rounded overflow-hidden"><PosterArtwork src={title.posterPath} type={title.type} /></div>
           <div className="min-w-0 flex-1 pl-1">
             <DialogTitle className="text-sm truncate">{title.title}</DialogTitle>
-            <DialogDescription className="sr-only">Ask about this title at your viewing position or watch with your geek in the screening room.</DialogDescription>
-            <p className="text-xs text-muted-foreground mt-1 truncate">{inRoom ? `Screening room · ${episodeLabel}` : "Ask your geek"}</p>
+            <DialogDescription className="sr-only">Choose your episode and enjoy a Focus session with your Geek.</DialogDescription>
+            <p className="text-xs text-muted-foreground mt-1 truncate">{inRoom ? `Screening room · ${episodeLabel}` : "Your Focus room"}</p>
           </div>
           {listAction && <DropdownMenu><DropdownMenuTrigger asChild>
             <button aria-label="Title options" className="grid place-items-center rounded-full text-muted-foreground hover:bg-white/5"><MoreHorizontal size={20} /></button>
           </DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11" onSelect={listAction.run}>{listAction.label}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         </div>
         <FocusRoom key={`${selectedSeason}:${selectedEpisode}`} title={title.title} active={inRoom}
-          episodeLabel={episodeLabel} validPosition={Boolean(position) && timestampValid} chatting={chatOpen}
+          episodeLabel={episodeLabel} validPosition={Boolean(position)} runtimeMinutes={maxRuntime}
+          target={{mediaType:title.type,titleId:title.id,season:Number(selectedSeason)||0,episode:Number(selectedEpisode)||0}}
           setup={(options, preparing) => <div className="screening-setup companion-scroll">
           <Card className="room-entry">
             <GeekWardrobe compact />
@@ -297,7 +228,6 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                     <label htmlFor="companion-season" className="text-xs text-muted-foreground">Season</label>
                     <Select value={selectedSeason} onValueChange={value => {
                       changePosition({ ...point, seasonNumber: Number(value), episodeNumber: undefined, seconds: 0 });
-                      setTimestampValid(true);
                     }}>
                       <SelectTrigger id="companion-season" className="bg-background/50 min-w-0 [&>span]:truncate">
                         <SelectValue placeholder="Select season" />
@@ -315,7 +245,6 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                     <label htmlFor="companion-episode" className="text-xs text-muted-foreground">Episode</label>
                     <Select value={selectedEpisode} onValueChange={value => {
                       changePosition({ ...point, episodeNumber: Number(value), seconds: 0 });
-                      setTimestampValid(true);
                     }}>
                       <SelectTrigger id="companion-episode" className="bg-background/50 min-w-0 [&>span]:truncate">
                         <SelectValue placeholder="Select episode" />
@@ -332,27 +261,15 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                 </div>
               )}
 
-              <CompanionTimestamp key={`${selectedSeason}:${selectedEpisode}`} minutes={point.seconds / 60} maxMinutes={maxRuntime}
-                onChange={([minutes]) => changePosition({ ...point, seconds: Math.round(minutes * 60) })}
-                onValidityChange={setTimestampValid} disabled={!position} />
-
+              <p className="text-sm text-muted-foreground">{maxRuntime ? `${maxRuntime} minutes · ${maxRuntime} XP for a completed Focus session` : 'No verified runtime yet. If unavailable, you can focus without XP.'}</p>
+              <p className="text-xs text-muted-foreground">One reward per movie or episode every 24 hours. Your timer keeps running until you end it. Focus time does not verify video playback.</p>
               {options}
-              <Button ref={roomToggle} disabled={!position || !timestampValid || preparing} onClick={enterRoom} className="room-enter">
+              <Button ref={roomToggle} disabled={!position || preparing} onClick={enterRoom} className="room-enter">
                 <Armchair size={18} /> Enter room
               </Button>
             </div>
           </Card>
-        </div>}>
-          {focusAction => <RoomChat focusAction={focusAction} key={`${episodeLabel}:${point.seconds}`} expanded={chatOpen} onExpand={setChatOpen}
-            timestamp={timestamp} valid={timestampValid} messages={messages} loading={isLoading} loadingMessage={loadingMessage}
-            historyError={historyError} onAsk={handleAskQuestion} positionButton={positionButton}
-            onEditPosition={() => setEditingTime(true)} remainingFree={remainingFree} allowance={allowance}
-            onViewPlan={() => { onOpenChange(false); navigate("/dashboard?tab=profile#your-plan"); }}
-            onStore={() => { onOpenChange(false); navigate("/dashboard?tab=play&view=store"); }} />}
-        </FocusRoom>
-        {inRoom && editingTime && <RoomPositionEditor seconds={point.seconds} maxMinutes={maxRuntime}
-          onClose={() => setEditingTime(false)} onReturnFocus={() => positionButton.current?.focus()}
-          onSave={seconds => { changePosition({ ...point, seconds }); setTimestampValid(true); setEditingTime(false); }} />}
+        </div>} />
       </DialogContent>
     </Dialog>
   );

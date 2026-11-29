@@ -42,8 +42,8 @@ export default function AccountPrivacy(){
  }
  return <main className="account-page"><Link className="account-back" to="/dashboard?tab=profile">← Profile</Link>
   <header><p className="eyebrow">You’re in control</p><h1>Account & privacy</h1><p className="account-email">{viewer.email}</p></header>
-  <section className="account-card"><h2>AI permissions</h2><p>Choose what Geek can share with AI services. Turning a feature off stops new requests; an answer already processing may finish.</p>
-   {!privacy.ready?<><p role="status">{privacy.error||'Loading your choices…'}</p><Button variant="outline" onClick={privacy.reload}>Retry</Button></>:Object.entries(AI_DISCLOSURES).map(([feature,info])=><div className="privacy-choice" key={feature}>
+  <section className="account-card"><h2>AI permissions</h2><p>Choose whether the Smart List helper can share your list description with AI services. Turning a feature off stops new requests; an answer already processing may finish.</p>
+   {!privacy.ready?<><p role="status">{privacy.error||'Loading your choices…'}</p><Button variant="outline" onClick={privacy.reload}>Retry</Button></>:Object.entries(AI_DISCLOSURES).filter(([feature])=>feature==='smart_lists').map(([feature,info])=><div className="privacy-choice" key={feature}>
     <div><h3>{info.title}</h3><p>{info.recipient}</p><small>{privacy.choices[feature as AIFeature]?'Allowed':'Not allowed'}</small></div>
     <Button variant="outline" disabled={busy} onClick={()=>void toggle(feature as AIFeature)}>{privacy.choices[feature as AIFeature]?'Turn off':'Review & allow'}</Button>
    </div>)}

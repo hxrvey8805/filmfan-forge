@@ -1,12 +1,11 @@
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import Install from "./pages/Install";
 import Auth from "./pages/Auth";
-import Companion from "./pages/Companion";
 import NotFound from "./pages/NotFound";
 import { AppSession } from "./components/AppSession";
 import Onboarding from "./pages/Onboarding";
@@ -38,7 +37,7 @@ const App = () => (
           <Route path="/onboarding" element={<Onboarding />} />
           {import.meta.env.MODE === "mobile-preview" && <Route path="/onboarding-preview" element={<Onboarding demo />} />}
           <Route path="/install" element={<Install />} />
-          <Route path="/companion" element={<Companion />} />
+          <Route path="/companion" element={<Navigate to="/dashboard" replace />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes></NewAccountGate>

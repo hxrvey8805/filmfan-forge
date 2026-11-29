@@ -7,8 +7,6 @@ import Index from '../src/pages/Index';
 import { WatchingSpotlight } from '../src/components/WatchingSpotlight';
 import { GeekViewer } from '../src/hooks/use-geek-outfit';
 import { supabase as preview } from '../src/preview/client';
-import { supabase } from '@/integrations/supabase/client';
-import { COMPANION_VERSION } from '../supabase/functions/_shared/companion';
 
 vi.mock('@/integrations/supabase/client', async () => import('../src/preview/client'));
 // The carousel's geometry comes from a browser. Exercise the real shelf and poster controls here.
@@ -43,123 +41,31 @@ it('switches shelves without losing the title’s library action', async () => {
 });
 
 const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', {name}));
-const chat = () => tap('Open chat history');
-const enterChat = () => { tap('Enter room'); chat(); };
-it('keeps Focus watching and sends the chosen cutoff after ten minutes and a question in Ask', async () => {
-  // A purchased question makes this Free fixture eligible to ask. XP never does.
-  vi.spyOn(preview,'rpc').mockResolvedValue({data:{mode:'monthly',plan:'free',included:0,limit:0,purchased:1,renewsAt:null},error:null} as any);
-  const { data: { user } } = await preview.auth.getUser();
-  const title = 60574;
-  const saved = { id: 'focus-replay', user_id: user!.id, title_id: title, media_type: 'tv', season_number: 1,
-    episode_number: 1, position_seconds: 907, timestamp: '00:15:07', context: 'S1E1',
-    companion_version: COMPANION_VERSION, question: 'What did we just hear?', answer: 'A meeting was proposed.',
-    answer_status: 'answered', evidence: [], created_at: '2026-11-03T12:00:00Z' };
-  try {
-    render(<MemoryRouter><GeekViewer.Provider value={user!.id}><Index /></GeekViewer.Provider></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Ask your geek about Peaky Blinders' }));
-    await act(async () => {}); // Let the title's companion restore its signed-in session.
-    const position = screen.getByLabelText('Your position') as HTMLInputElement;
-    fireEvent.change(position, { target: { value: '15:07' } });
-    tap('Enter room');
-    const start = Date.now();
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
-    fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));
-    clock.mockReturnValue(start + 600_000);
-    // Replay just the answer service. The question button, history query and Focus timer are real.
-    const endpoint = vi.spyOn(supabase.functions, 'invoke').mockImplementationOnce(async () => {
-      await preview.from('ai_conversations').insert(saved);
-      return { data: { conversation: saved }, error: null };
-    });
-    fireEvent.change(screen.getByLabelText('Your question'), { target: { value: saved.question } });
-    await act(async()=>{fireEvent.click(screen.getByRole('button', { name: 'Send question' }));});
-    expect(endpoint).toHaveBeenCalledWith('spoiler-free-companion', { body: expect.objectContaining({
-      tmdbId: title, mediaType: 'tv', seasonNumber: 1, episodeNumber: 1, seconds: 907,
-      timestamp: '00:15:07', question: saved.question,
-    }) });
-    const reply = await screen.findByRole('article', {name:'Geek’s reply'});
-    expect(within(reply).getByText(saved.answer)).toBeTruthy();
-    expect(screen.queryByRole('button', {name:'Collapse chat'})).toBeNull();
-    tap('Dismiss reply');
-    expect(screen.queryByText(saved.answer)).toBeNull();
-    expect(await screen.findByText('10:00', {}, {timeout: 2500})).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'End focus' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: /Your geek watches the glowing TV/ })).toBeTruthy();
-    chat();
-    expect(screen.getByText(saved.answer)).toBeTruthy();
-    tap('Watching at 15:07');
-    tap('Rewind 10 seconds');
-    tap('Set time');
-    // Saved chat belongs to the episode; rewinding only changes new requests.
-    expect(screen.getByText(saved.question)).toBeTruthy();
-    expect(screen.getByText(saved.answer)).toBeTruthy();
-  } finally {
-    await preview.from('ai_conversations').delete().eq('id', saved.id);
-  }
+it('opens Focus from Home without sending an AI request or reading chat history', async () => {
+  const calls = vi.spyOn(preview.functions, 'invoke');
+  const tables = vi.spyOn(preview, 'from');
+  render(<MemoryRouter><Index /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Focus room for Peaky Blinders' }));
+  await screen.findByText(/60 XP/);
+  tap('Enter room');
+  expect(screen.getByRole('button', {name:'Start focus'})).toBeTruthy();
+  expect(screen.queryByLabelText('Your question')).toBeNull();
+  expect(calls.mock.calls.every(([name])=>name !== 'spoiler-free-companion')).toBe(true);
+  expect(tables.mock.calls.every(([name])=>name !== 'ai_conversations')).toBe(true);
 });
 
-it('restores a rewound bookmark from Home and keeps saved answers within their episode', async ({ onTestFinished }) => {
-  // jsdom has no scrolling layout. Radix scrolls the selected option into view when opening.
-  if (!HTMLElement.prototype.scrollIntoView) {
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: () => {} });
-    onTestFinished(() => Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView'));
-  }
+it('keeps the saved episode when reopening Focus from Home', async () => {
   const { data: { user } } = await preview.auth.getUser();
-  const viewer = user!.id;
-  const title = 1399;
-  const rows = [
-    { position_seconds: 200, episode_number: 1, answer: 'Already seen in episode one.' },
-    { position_seconds: 500, episode_number: 1, answer: 'Later in this episode.' },
-    { position_seconds: 1, episode_number: 2, answer: 'Only in episode two.' },
-  ].map((row, i) => ({ ...row, user_id: viewer, title_id: title, media_type: 'tv', season_number: 1,
-    companion_version: COMPANION_VERSION, question: `Saved question ${i}`, answer_status: 'answered',
-    evidence: [], context: '', created_at: '2026-11-03T12:00:00Z' }));
-  await preview.from('ai_conversations').insert(rows);
-  try {
-    const home = () => render(<MemoryRouter><GeekViewer.Provider value={viewer}><Index /></GeekViewer.Provider></MemoryRouter>);
-    const page = home();
-    fireEvent.click(await screen.findByRole('button', { name: 'Next currently watching title' }));
-    const open = () => screen.getByRole('button', { name: 'Ask your geek about Game of Thrones' });
-    fireEvent.click(open());
-    const edit = (value: string) => fireEvent.change(screen.getByLabelText('Your position'), { target: { value } });
-    edit('10:00'); enterChat();
-    expect(await screen.findByText('Later in this episode.')).toBeTruthy();
-    tap('Watching at 10:00'); edit('04:12'); tap('Set time');
-    tap('Watching at 04:12'); edit('10:00'); tap('Cancel');
-    expect(screen.getByText('Later in this episode.')).toBeTruthy();
-    expect(screen.queryByText('Only in episode two.')).toBeNull();
-    tap('Back to viewing setup'); tap('Back to your titles');
-    expect(await screen.findByText('Resume · S1 E1 · 00:04:12')).toBeTruthy();
-    page.unmount();
-    home();
-    await screen.findByText('Resume · S1 E1 · 00:04:12');
-    fireEvent.click(open());
-    expect((screen.getByLabelText('Your position') as HTMLInputElement).value).toBe('00:04:12');
-    enterChat();
-    expect(await screen.findByText('Already seen in episode one.')).toBeTruthy();
-    expect(screen.getByText('Later in this episode.')).toBeTruthy();
-    expect(screen.queryByText('Only in episode two.')).toBeNull();
-    const selectEpisode = async (n: number) => {
-      tap('Back to viewing setup');
-      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Episode' }), { key: 'ArrowDown' });
-      fireEvent.keyDown(await screen.findByRole('option', { name: `Episode ${n}` }), { key: 'Enter' });
-    };
-    await selectEpisode(2);
-    expect((screen.getByLabelText('Your position') as HTMLInputElement).value).toBe('00:00:00');
-    expect(screen.queryByText('Already seen in episode one.')).toBeNull();
-    expect(screen.queryByText('Only in episode two.')).toBeNull();
-    edit('00:01'); enterChat();
-    expect(await screen.findByText('Only in episode two.')).toBeTruthy();
-    expect(screen.queryByText('Already seen in episode one.')).toBeNull();
-    await selectEpisode(1);
-    expect(screen.queryByText('Only in episode two.')).toBeNull();
-    edit('04:12');
-    enterChat();
-    expect(await screen.findByText('Already seen in episode one.')).toBeTruthy();
-    expect(screen.getByText('Later in this episode.')).toBeTruthy();
-    expect(screen.queryByText('Only in episode two.')).toBeNull();
-  } finally {
-    await preview.from('ai_conversations').delete().eq('user_id', viewer).eq('title_id', title);
-  }
+  const home = () => <MemoryRouter><GeekViewer.Provider value={user!.id}><Index /></GeekViewer.Provider></MemoryRouter>;
+  const page=render(home());
+  fireEvent.click(await screen.findByRole('button', {name:'Open Focus room for Peaky Blinders'}));
+  await screen.findByText(/60 XP/);
+  tap('Enter room');tap('Back to viewing setup');tap('Back to your titles');
+  expect(screen.getByText('Continue · S1 E1')).toBeTruthy();
+  page.unmount();render(home());
+  fireEvent.click(await screen.findByRole('button', {name:'Open Focus room for Peaky Blinders'}));
+  expect((await screen.findByRole('combobox',{name:'Episode'})).textContent).toContain('Episode 1');
+  expect(screen.queryByLabelText('Your position')).toBeNull();
 });
 
 it('opens the selected media type even if a show and a movie share an ID', () => {
@@ -170,11 +76,11 @@ it('opens the selected media type even if a show and a movie share an ID', () =>
   const view = render(<WatchingSpotlight titles={[film, series]} onOpen={onOpen} onFindTitle={onFindTitle} />);
   fireEvent.click(screen.getByRole('button', { name: /Previous currently watching/ }));
   view.rerender(<WatchingSpotlight titles={[series, film]} onOpen={onOpen} onFindTitle={onFindTitle} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Ask your geek about Series' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open Focus room for Series' }));
   expect(onOpen).toHaveBeenLastCalledWith(series);
   view.rerender(<WatchingSpotlight titles={[film]} onOpen={onOpen} onFindTitle={onFindTitle} />);
   expect(screen.queryByRole('button', { name: /Next currently watching/ })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Ask your geek about Film' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open Focus room for Film' }));
   expect(onOpen).toHaveBeenLastCalledWith(film);
   view.rerender(<WatchingSpotlight titles={[]} onOpen={onOpen} onFindTitle={onFindTitle} />);
   fireEvent.click(screen.getByRole('button', { name: 'Find your first title' }));

@@ -15,7 +15,6 @@ import { useViewerSession } from "@/hooks/use-viewer-session";
 import { ContentLoading } from "@/components/ContentLoading";
 import { PlayHome } from "@/components/PlayHome";
 import { ProfileHome } from "@/components/MobileDestinations";
-import { useQuestionAllowance } from '@/hooks/use-question-allowance';
 
 type Tab = "home" | "play" | "profile";
 
@@ -45,8 +44,6 @@ const Dashboard = () => {
     setParams(tab === "home" ? {} : { tab, ...(view ? { view } : {}) });
     window.scrollTo({ top: 0, behavior: "instant" });
   };
-  const [remainingFree, setRemainingFree] = useState<number | null>(null);
-  const allowance = useQuestionAllowance();
   const access=useProAccess();
   const xp=access?.xp??0;
   const refreshXp=()=>accountChanged();
@@ -54,23 +51,11 @@ const Dashboard = () => {
   // Refresh when window gains focus (user comes back to tab/window)
   useEffect(() => {
     const handleFocus = () => {
-      loadAIUsage();
       loadUserStats();
     };
 
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
-  }, []);
-
-  // Listen for custom event from Companion page
-  useEffect(() => {
-    const handleQuestionAsked = () => {
-      loadAIUsage();
-      loadUserStats();
-    };
-
-    window.addEventListener('questionAsked', handleQuestionAsked);
-    return () => window.removeEventListener('questionAsked', handleQuestionAsked);
   }, []);
 
   // Listen for game state changes
@@ -109,34 +94,6 @@ const Dashboard = () => {
     }
   }, [isGamePlaying, location.pathname, location.search, navigate]);
 
-  const loadAIUsage = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const today = new Date().toISOString().split('T')[0];
-      const { data: aiUsage } = await supabase
-        .from('user_ai_usage')
-        .select('questions_today, last_reset_date')
-        .eq('user_id', user.id)
-        .single();
-
-      if (aiUsage) {
-        // Reset if new day
-        if (aiUsage.last_reset_date !== today) {
-          setRemainingFree(5);
-        } else {
-          setRemainingFree(Math.max(0, 5 - aiUsage.questions_today));
-        }
-      } else {
-        setRemainingFree(5);
-      }
-    } catch (error) {
-      console.error('Error loading AI usage:', error);
-      setRemainingFree(5); // Default to 5 if error
-    }
-  };
-
   const loadUserStats = () => accountChanged();
 
   const handleLogout = async () => {
@@ -156,7 +113,6 @@ const Dashboard = () => {
   useEffect(() => {
     if (viewerId) {
       loadUserStats();
-      loadAIUsage();
     }
   }, [activeTab, playView, viewerId]);
 
@@ -171,10 +127,9 @@ const Dashboard = () => {
             <img className="brand-mark" src="/cinegeek-mark.svg" width="36" height="36" alt="" />
             <span className="text-xl font-bold tracking-[-0.06em]">cine<span className="text-primary">geek</span><span className="text-primary">.</span></span>
           </button>
-          <button onClick={() => selectTab(activeTab === "play" ? "play" : "profile", activeTab === "play" ? "store" : "plan")} disabled={isGamePlaying}
-            className="flex items-center gap-2 rounded-full border border-white/10 px-3 text-xs text-muted-foreground" aria-label={activeTab === "play" ? "Open store" : "View profile and question allowance"}>
-            {activeTab === "play" ? <><Zap className="w-4 h-4 text-primary" /><span className="text-foreground tabular-nums">{xp.toLocaleString()} XP</span></>
-              : <><span className="w-1.5 h-1.5 rounded-full bg-primary" /><span>{allowance.mode === 'monthly' ? `${allowance.included + allowance.purchased} questions` : allowance.mode === 'beta' ? `${remainingFree ?? '…'} free questions` : 'Questions'}</span></>}
+          <button onClick={() => selectTab("play", "store")} disabled={isGamePlaying}
+            className="flex items-center gap-2 rounded-full border border-white/10 px-3 text-xs text-muted-foreground" aria-label="Open XP store">
+            <Zap className="w-4 h-4 text-primary" /><span className="text-foreground tabular-nums">{xp.toLocaleString()} XP</span>
           </button>
         </div>
       </header>
@@ -190,7 +145,7 @@ const Dashboard = () => {
             <DailyPuzzle />
           </> : playView === "packs" ? <Packs onStore={() => selectTab("play", "store")} onBalance={refreshXp} /> : <Store onBalance={refreshXp} />}
         </div> : <PlayHome onOpen={view => selectTab("play", view)} />)}
-        {activeTab === "profile" && <ProfileHome email={email} allowance={allowance} onLogout={handleLogout} onInstall={() => navigate("/install")} />}
+        {activeTab === "profile" && <ProfileHome email={email} onLogout={handleLogout} onInstall={() => navigate("/install")} />}
       </main>
       </GeekViewer.Provider>
       <nav aria-label="Main navigation" className="app-bottom-nav fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-background/95 backdrop-blur-xl">

@@ -1,6 +1,6 @@
 import { useLayoutEffect, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronRight, ShieldCheck, Smartphone, LogOut, Crown, Shirt, LifeBuoy, Layers3, Zap, MessageCircle } from "lucide-react";
+import { ArrowLeft, ChevronRight, ShieldCheck, Smartphone, LogOut, Crown, Shirt, LifeBuoy, Layers3, Zap, Trophy } from "lucide-react";
 import { YourPlan } from "./YourPlan";
 import { GeekWardrobe } from "./GeekWardrobe";
 import { GeekAvatar } from "./GeekAvatar";
@@ -37,11 +37,11 @@ export function ProfileHome({ email, onLogout, onInstall, allowance }: {
       <div className="profile-identity"><span className="profile-plan-tag">{access?.plan !== 'free' && access && <Crown size={13} />}{plan}</span><h2>Your CineGeek</h2><p>{email}</p><span className="profile-level">{access ? `Level ${1 + Math.floor(access.lifetimeXp / 1000)}` : 'Loading progress…'}</span></div>
       <div className="profile-stats">
         <Link to={href('play', 'store')}><Zap size={16} /><span><strong>{access ? access.xp.toLocaleString() : '—'}</strong><small>XP to spend</small></span></Link>
-        <Link to={href('profile', 'plan')}><MessageCircle size={16} /><span><strong>{allowance?.mode === 'monthly' ? allowance.included + allowance.purchased : '—'}</strong><small>Questions left</small></span></Link>
+        <Link to={href('play', 'packs')}><Trophy size={16} /><span><strong>{access ? access.lifetimeXp.toLocaleString() : '—'}</strong><small>Lifetime XP</small></span></Link>
       </div>
     </section>
     <section className="profile-menu" aria-label="Your CineGeek settings">
-      <Link to={href('profile', 'plan')} className="profile-row"><Row icon={<Crown />} title="Your Plan" detail={access?.plan === 'free' ? 'Explore Pro' : 'Membership & questions'} /></Link>
+      <Link to={href('profile', 'plan')} className="profile-row"><Row icon={<Crown />} title="Your Plan" detail={access?.plan === 'free' ? 'Explore Pro' : 'Membership & benefits'} /></Link>
       <Link to={href('profile', 'wardrobe')} className="profile-row"><Row icon={<Shirt />} title="Dress your Geek" detail={outfits[look].name} /></Link>
       <Link to={href('play', 'packs')} className="profile-row"><Row icon={<Layers3 />} title="Your collection" detail="Cards & packs" /></Link>
     </section>

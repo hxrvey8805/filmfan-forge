@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest';
-import { annualSavingPence, needsOnboarding, ONBOARDING_KEY, ONBOARDING_PICKS, onboardingSearchResults,
-  pounds, PRO_PREVIEW, readOnboardingDraft, writeOnboardingDraft } from '../src/lib/onboarding';
+import { annualSavingCents, needsOnboarding, ONBOARDING_KEY, ONBOARDING_PICKS, onboardingSearchResults,
+  formatPlanPrice, PRO_PREVIEW, readOnboardingDraft, writeOnboardingDraft } from '../src/lib/onboarding';
 import { completeOnboarding } from '../src/lib/onboarding-service';
 
 const api = vi.hoisted(() => ({ getUser: vi.fn(), updateUser: vi.fn(), from: vi.fn() }));
@@ -46,9 +46,9 @@ it('preserves valid films without posters and distinct film/show IDs; rejects ma
   expect(onboardingSearchResults([{ id: 12, type: 'movie', title: 'Film', posterPath: 'https://unknown.test/x.png' }])[0].posterPath).toBe('');
 });
 it('uses the exact annual price and honest savings without enabling purchases', () => {
-  expect(pounds(PRO_PREVIEW.annualPence)).toBe('£79.99');
-  expect(pounds(PRO_PREVIEW.annualPence / 12)).toBe('£6.67');
-  expect(pounds(annualSavingPence)).toBe('£27.89');
+  expect(formatPlanPrice(PRO_PREVIEW.annualCents)).toBe('USD\u00a049.99');
+  expect(formatPlanPrice(PRO_PREVIEW.annualCents / 12)).toBe('USD\u00a04.17');
+  expect(formatPlanPrice(annualSavingCents)).toBe('USD\u00a021.89');
   expect(PRO_PREVIEW.purchasesEnabled).toBe(false);
 });
 it('adds Watching picks without changing progress or removing other lists; retry creates no duplicates', async () => {

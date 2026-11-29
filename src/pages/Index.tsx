@@ -449,8 +449,8 @@ const Index = () => {
       <>
         <div className="home-heading">
           <div className="min-w-0"><p className="eyebrow">Home</p><h1 className="screen-heading mt-1.5">What’s on next?</h1></div>
-          <button onClick={() => openSearchModal("companion")} className="home-search" aria-label="Find a title to ask your geek">
-            <Search size={19} aria-hidden="true" /><span className="hidden sm:inline">Ask your geek</span>
+          <button onClick={() => openSearchModal("companion")} className="home-search" aria-label="Find a title for Focus">
+            <Search size={19} aria-hidden="true" /><span className="hidden sm:inline">Focus room</span>
           </button>
         </div>
         <WatchingSpotlight titles={currentlyWatching} onFindTitle={() => openSearchModal("watching")}

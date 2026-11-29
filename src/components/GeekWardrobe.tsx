@@ -25,7 +25,7 @@ export function GeekWardrobe({ compact = false }: { compact?: boolean }) {
         <p className="eyebrow">{compact ? "Your companion" : "The wardrobe"}</p>
         <h2>{compact ? "Saved you a seat." : "Dress your geek."}</h2>
         {compact
-          ? <p className="geek-caption">Set your timestamp. I’m all ears.</p>
+          ? <p className="geek-caption">Settle in. Make time for the story.</p>
           : <p className="geek-caption">{outfits[look].name} <span className="geek-wearing">· Wearing</span></p>}
         {compact && <button type="button" className="geek-action" aria-expanded={expanded} aria-controls={id}
               onClick={() => setExpanded(previous => !previous)}><Shirt size={15} />Outfit</button>}

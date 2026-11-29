@@ -1,3 +1,4 @@
+import {COMPANION_CHAT_ENABLED,retiredCompanionResponse} from '../_shared/companion-retired.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -48,6 +49,7 @@ function delay(ms: number): Promise<void> {
 }
 
 serve(async (req) => {
+  if(req.method!=='OPTIONS'&&!COMPANION_CHAT_ENABLED)return retiredCompanionResponse();
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }

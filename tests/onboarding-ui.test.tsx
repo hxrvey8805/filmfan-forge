@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Onboarding from '../src/pages/Onboarding';
 import { NewAccountGate } from '../src/components/NewAccountGate';
-import { GEEK_DEMO, ONBOARDING_KEY, ONBOARDING_PICKS, writeOnboardingDraft } from '../src/lib/onboarding';
+import { ONBOARDING_KEY, ONBOARDING_PICKS, writeOnboardingDraft } from '../src/lib/onboarding';
 const state = vi.hoisted(() => ({ viewer: { id: 'owner', user_metadata: {} as Record<string, unknown> }, invoke: vi.fn(), complete: vi.fn() }));
 vi.mock('@/hooks/use-viewer-session', () => ({ useViewerSession: () => state.viewer }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: state.invoke } } }));
@@ -32,8 +32,8 @@ it('keeps three picks on back navigation and explains the sample without any AI 
   for (const t of ONBOARDING_PICKS.slice(0, 4)) fireEvent.click(screen.getByRole('button', { name: `Select ${t.title}` }));
   expect(screen.getByRole('status').textContent).toMatch(/Three is a great start/);
   fireEvent.click(screen.getByRole('button', { name: /Continue with 3 picks/ }));
-  fireEvent.click(screen.getByRole('button', { name: GEEK_DEMO.question }));
-  expect(screen.getByText(GEEK_DEMO.answer)).toBeTruthy();
+  expect(screen.getByText(/90-minute movie earns 90 XP/)).toBeTruthy();
+  expect(screen.queryByRole('textbox')).toBeNull();
   expect(state.invoke).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Previous step' }));
   expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(3);
@@ -41,8 +41,8 @@ it('keeps three picks on back navigation and explains the sample without any AI 
 it('shows the featured annual price, lets the user compare, and never charges from the preview', () => {
   writeOnboardingDraft('owner', { step: 3, titles: [], plan: 'annual' }); open();
   expect((screen.getByRole('radio', { name: /Annual Pro/ }) as HTMLInputElement).checked).toBe(true);
-  expect(screen.getByText('£79.99 billed yearly')).toBeTruthy();
-  expect(screen.getByText('£6.67')).toBeTruthy();
+  expect(screen.getByText('USD 49.99 billed yearly')).toBeTruthy();
+  expect(screen.getByText('USD 4.17')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: /Monthly Pro/ }));
   fireEvent.click(screen.getByRole('button', { name: /Choose Monthly Pro/ }));
   expect(screen.getByRole('dialog').textContent).toMatch(/No payment will be taken/);

@@ -15,7 +15,7 @@ export default function Companion() {
   if (viewer === undefined) return null;
   if (!viewer) return <Navigate to="/auth" replace />;
   return <main className="standalone-companion">
-    <h1>Ask your geek</h1>
+    <h1>Focus room</h1>
     <Button onClick={() => setSearchOpen(true)}><Search size={18}/> Choose a title</Button>
     <Button variant="ghost" onClick={() => navigate("/dashboard")}>Back to Home</Button>
     <SearchModal open={searchOpen} listType="companion" onOpenChange={setSearchOpen} onSelect={setTitle}/>

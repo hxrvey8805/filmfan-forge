@@ -22,6 +22,6 @@ const Store=({onBalance}:{onBalance?:(n:number)=>void})=>{
     <PackOdds/>
     <RandomSkinShop onBalance={onBalance}/>
     <a className="block destination-card text-primary" href="/dashboard?tab=profile">Visit the Geek wardrobe →</a>
-    <section className="destination-card space-y-3"><h2 className="text-lg font-semibold">Extra AI questions</h2><p className="text-sm text-muted-foreground">Separate from XP. Question packs will be available to Free and Pro members when payments launch.</p><Button disabled>Question purchases coming soon</Button><p className="text-xs text-muted-foreground">XP and subscriptions cannot be bought in this build.</p></section>
+    <p className="text-sm text-muted-foreground">Earn XP in the arcade and by completing Focus sessions. XP cannot be bought or exchanged for cash.</p>
   </div>;
 };export default Store;

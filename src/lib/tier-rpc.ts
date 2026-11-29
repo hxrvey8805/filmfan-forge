@@ -4,6 +4,7 @@ import type { Database, Json } from '@/integrations/supabase/types';
 
 // Reviewed release RPC contracts, kept separate from live-generated schema types.
 type TierFunctions = {
+  end_cinegeek_focus: { Args: {p_session:string;p_cancel:boolean}; Returns: Json };
   spin_cinegeek_reward: { Args: Record<string, never>; Returns: Json };
   spin_cinegeek_reward_v2: { Args: Record<string, never>; Returns: Json };
   decide_cinegeek_pack: {
