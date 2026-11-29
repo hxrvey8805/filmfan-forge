@@ -54,9 +54,13 @@ Deployment order
 Verification
 - 1,688 tests / 108 files passed, including existing Smart List, economy, consent,
   spoiler and legacy backend checks. One added exact rollout SQL check also passed
-  within the 80-test database suite (1,689 total distinct tests).
+  within the 80-test database suite (1,689 total distinct tests). Six additional episode-loading/retry tests pass.
 - TypeScript checks and production web build pass.
-- Native build 44 initial archive compiled with the continuous-clock bridge.
+- Native build 44 archive compiled with the continuous-clock bridge. Final
+  Onboarding retains verified StoreKit purchase/restore and localized prices.
+  All failures in the native full run were resolved: 34 targeted UI checks and
+  five local HTTP adapter checks pass; TypeScript passes.
+- iPad-sized local preview fits its viewport, with setup and room controls visible.
 - iPhone-sized local preview: room setup/start/manual early end verified.
 - Still required: deployed service checks, final packaged native audit, full
   duration lock/unlock on phone, App Store prices and Apple rejection follow-up.

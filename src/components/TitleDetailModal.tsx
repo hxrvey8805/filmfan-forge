@@ -81,6 +81,10 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
   const selectedEpisode = String(point.episodeNumber ?? "");
   const [seasons, setSeasons] = useState<{ seasonNumber: number; name: string; episodeCount: number }[]>([]);
   const [episodes, setEpisodes] = useState<{ episodeNumber: number; name: string; runtime: number }[]>([]);
+  const [catalogueAttempt, setCatalogueAttempt] = useState(0);
+  const [seasonState, setSeasonState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [episodeState, setEpisodeState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const catalogueError = seasonState === 'error' || episodeState === 'error';
 
   // Only an explicit viewing edit moves the bookmark. The Focus clock is independent.
   function changePosition(next: ViewingPosition) {
@@ -92,7 +96,13 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
   // Fetch seasons for TV shows
   useEffect(() => {
+    if (title.type !== 'tv') return;
     let active = true;
+    setSeasons([]);
+    setSeasonState('loading');
+    const timeout = window.setTimeout(() => {
+      if (active) { active = false; setSeasonState('error'); }
+    }, 15000);
     const fetchSeasons = async () => {
       if (title.type !== 'tv') return;
 
@@ -103,20 +113,30 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
         if (!active) return;
         if (error) throw error;
-        setSeasons(data.seasons || []);
+        if (!Array.isArray(data?.seasons) || !data.seasons.length ||
+          !data.seasons.every((item: { seasonNumber: number }) => Number.isInteger(item?.seasonNumber) && item.seasonNumber >= 0)) throw new Error('Missing seasons');
+        setSeasons(data.seasons);
+        setSeasonState('ready');
       } catch (error) {
-        console.error('Error fetching seasons:', error);
+        if (active) setSeasonState('error');
+      } finally {
+        window.clearTimeout(timeout);
       }
     };
 
     fetchSeasons();
-    return () => { active = false; };
-  }, [title.id, title.type]);
+    return () => { active = false; window.clearTimeout(timeout); };
+  }, [title.id, title.type, catalogueAttempt]);
 
   // Fetch episodes when season changes
   useEffect(() => {
     let active = true;
     setEpisodes([]);
+    setEpisodeState('loading');
+    if (title.type !== 'tv' || !selectedSeason) return;
+    const timeout = window.setTimeout(() => {
+      if (active) { active = false; setEpisodeState('error'); }
+    }, 15000);
     const fetchEpisodes = async () => {
       if (title.type !== 'tv' || !selectedSeason) return;
 
@@ -127,15 +147,20 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
         if (!active) return;
         if (error) throw error;
-        setEpisodes(data.episodes || []);
+        if (!Array.isArray(data?.episodes) || !data.episodes.length ||
+          !data.episodes.every((item: { episodeNumber: number }) => Number.isInteger(item?.episodeNumber) && item.episodeNumber > 0)) throw new Error('Missing episodes');
+        setEpisodes(data.episodes);
+        setEpisodeState('ready');
       } catch (error) {
-        console.error('Error fetching episodes:', error);
+        if (active) setEpisodeState('error');
+      } finally {
+        window.clearTimeout(timeout);
       }
     };
 
     fetchEpisodes();
-    return () => { active = false; };
-  }, [title.id, title.type, selectedSeason]);
+    return () => { active = false; window.clearTimeout(timeout); };
+  }, [title.id, title.type, selectedSeason, catalogueAttempt]);
 
   // Fetch runtime
   useEffect(() => {
@@ -150,7 +175,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
           if (!active) return;
           if (error) throw error;
-          const runtime = data.runtime || null;
+          const runtime = data?.runtime || null;
           setMaxRuntime(runtime);
         } else if (selectedSeason && selectedEpisode) {
           const { data, error } = await supabase.functions.invoke('search-content', {
@@ -163,7 +188,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
           if (!active) return;
           if (error) throw error;
-          const runtime = data.runtime || null;
+          const runtime = data?.runtime || null;
           setMaxRuntime(runtime);
         }
       } catch (error) {
@@ -173,7 +198,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
 
     fetchRuntime();
     return () => { active = false; };
-  }, [title.id, title.type, selectedSeason, selectedEpisode]);
+  }, [title.id, title.type, selectedSeason, selectedEpisode, catalogueAttempt]);
 
   const episodeLabel = title.type === "tv" ? `S${selectedSeason} · E${selectedEpisode}` : "Movie";
   const listAction = sourceList === "watching" && onMoveToWatched
@@ -226,11 +251,11 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                 <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <label htmlFor="companion-season" className="text-xs text-muted-foreground">Season</label>
-                    <Select value={selectedSeason} onValueChange={value => {
+                    <Select value={selectedSeason} disabled={seasonState !== 'ready'} onValueChange={value => {
                       changePosition({ ...point, seasonNumber: Number(value), episodeNumber: undefined, seconds: 0 });
                     }}>
                       <SelectTrigger id="companion-season" className="bg-background/50 min-w-0 [&>span]:truncate">
-                        <SelectValue placeholder="Select season" />
+                        <SelectValue placeholder="Select season">{selectedSeason ? seasons.find(item => String(item.seasonNumber) === selectedSeason)?.name || `Season ${selectedSeason}` : undefined}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {seasons.map((season) => (
@@ -243,11 +268,11 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                   </div>
                   <div className="space-y-2">
                     <label htmlFor="companion-episode" className="text-xs text-muted-foreground">Episode</label>
-                    <Select value={selectedEpisode} onValueChange={value => {
+                    <Select value={selectedEpisode} disabled={!selectedSeason || episodeState !== 'ready'} onValueChange={value => {
                       changePosition({ ...point, episodeNumber: Number(value), seconds: 0 });
                     }}>
                       <SelectTrigger id="companion-episode" className="bg-background/50 min-w-0 [&>span]:truncate">
-                        <SelectValue placeholder="Select episode" />
+                        <SelectValue placeholder="Select episode">{selectedEpisode ? `Episode ${selectedEpisode}` : undefined}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {episodes.map((episode) => (
@@ -260,6 +285,9 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                   </div>
                 </div>
               )}
+              {title.type === 'tv' && (catalogueError
+                ? <div role="status" className="text-xs text-muted-foreground"><p>Episode choices couldn’t load. Your selection is unchanged.</p><Button variant="outline" onClick={() => setCatalogueAttempt(value => value + 1)}>Retry</Button></div>
+                : (seasonState === 'loading' || (selectedSeason && episodeState === 'loading')) && <p role="status" className="text-xs text-muted-foreground">Loading episode choices…</p>)}
 
               <p className="text-sm text-muted-foreground">{maxRuntime ? `${maxRuntime} minutes · ${maxRuntime} XP for a completed Focus session` : 'No verified runtime yet. If unavailable, you can focus without XP.'}</p>
               <p className="text-xs text-muted-foreground">One reward per movie or episode every 24 hours. Your timer keeps running until you end it. Focus time does not verify video playback.</p>
