@@ -46,3 +46,7 @@ verify_jwt = false
 # The handler verifies the bearer token with Auth and requires recent password authentication.
 [functions.delete-account]
 verify_jwt = false
+
+# Authenticated in the handler before any runtime lookup or reward write.
+[functions.focus-session]
+verify_jwt = false

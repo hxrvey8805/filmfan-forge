@@ -18,7 +18,7 @@ export default function Home() {
         <h1>Cine<span>Geek</span></h1>
         <p className="welcome-tagline">
           <span className="welcome-tagline-credit">Your film and TV companion.</span>{" "}
-          <span className="welcome-tagline-line">Spoiler-free, <em>scene by scene.</em></span>
+          <span className="welcome-tagline-line">Watch. Focus. <em>Play.</em></span>
         </p>
       </div>
       <nav className="welcome-actions" aria-label="Get started">

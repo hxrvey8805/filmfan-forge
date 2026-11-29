@@ -1,3 +1,4 @@
+import Darwin
 import Capacitor
 import CryptoKit
 import FamilyControls
@@ -51,6 +52,7 @@ final class WatchFocusPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "WatchFocusPlugin"
     let jsName = "WatchFocus"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "readClock", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startWithApps", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
@@ -129,6 +131,14 @@ final class WatchFocusPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func changed() {
         Task { @MainActor in self.notifyListeners("statusChanged", data: self.status()) }
     }
+    // Continuous monotonic time includes device sleep and ignores wall-clock edits.
+    @objc func readClock(_ call: CAPPluginCall) {
+        var scale = mach_timebase_info_data_t()
+        mach_timebase_info(&scale)
+        let milliseconds = Double(mach_continuous_time()) * Double(scale.numer) / Double(scale.denom) / 1_000_000
+        call.resolve(["milliseconds": milliseconds])
+    }
+
     @objc func getStatus(_ call: CAPPluginCall) {
         Task { @MainActor in call.resolve(self.status(viewer: call.getString("viewer"))) }
     }

@@ -22,7 +22,7 @@ export default defineConfig(({ mode, command }) => ({
       manifest: {
         name: "CineGeek - Your Cinematic Companion",
         short_name: "CineGeek",
-        description: "Spoiler-free AI companion and actor card collecting game",
+        description: "Movie and TV tracking, Focus rewards, arcade games and collectibles",
         theme_color: "#ffc107",
         background_color: "#141619",
         display: "standalone",

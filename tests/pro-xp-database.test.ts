@@ -28,7 +28,7 @@ beforeAll(async()=>{
     '20261105170000_companion_sol_budget','20261113190000_companion_monthly_allowance']) await pg.exec(migration(name));
   for(const name of ['20251114214139_cac7e901-0afa-4a2d-9233-df3d7be49a29','20251114215942_67f42c53-f7a7-40eb-9c4c-76f082338a1b',
     '20251126204536_add_pack_tier','20261112160000_smart_list_interpreter','20261113200000_pro_xp_collections',
-    '20261114120000_companion_spending_safeguards','20261116100000_private_grant_tier_rollout','20261121150000_game_connection_recheck','20261121170000_daily_skin_rewards','20261122220000_six_card_pack_catalogue','20261124180000_pack_catalogue_v2','20261124190000_random_skin_redemption','20261127120000_xp_collection_strategy'])await pg.exec(migration(name));
+    '20261114120000_companion_spending_safeguards','20261116100000_private_grant_tier_rollout','20261121150000_game_connection_recheck','20261121170000_daily_skin_rewards','20261122220000_six_card_pack_catalogue','20261124180000_pack_catalogue_v2','20261124190000_random_skin_redemption','20261127120000_xp_collection_strategy','20261129220000_focus_session_rewards'])await pg.exec(migration(name));
 });
 
 afterAll(()=>pg.close());
@@ -464,4 +464,65 @@ it('denies actual client removal and update attempts, plus unauthenticated repla
  for(const sql of ['DELETE FROM user_collection WHERE id=$1',"UPDATE user_collection SET person_name='Changed' WHERE id=$1"])
   await expect(pg.transaction(async tx=>{await tx.query("SELECT set_config('request.jwt.claim.sub',$1,true)",[user]);await tx.exec('SET LOCAL ROLE authenticated');await tx.query(sql,[id]);})).rejects.toThrow('permission');
  for(const role of ['anon','service_role'])await expect(call('decide_cinegeek_pack_v2',[randomUUID(),true,id,450],role)).rejects.toThrow('permission');
+});
+
+async function focus(minutes:number|null=90,title=98,media='movie',season=0,episode=0,id=randomUUID()){
+ return call('start_cinegeek_focus',[user,id,media,title,season,episode,minutes],'service_role');
+}
+async function ageFocus(id:string,seconds:number){await pg.query("UPDATE cinegeek_focus_sessions SET started_at=clock_timestamp()-make_interval(secs=>$2) WHERE id=$1",[id,seconds]);}
+it.each([90,95,110])('a 90-minute Focus session ended after %s minutes awards exactly 90 XP once',async minutes=>{
+ const s=await focus();await ageFocus(s.id,minutes*60);
+ expect(await call('end_cinegeek_focus',[s.id,false])).toMatchObject({status:'completed',awarded:90});
+ expect(await call('end_cinegeek_focus',[s.id,false])).toMatchObject({awarded:90});
+ expect(await access()).toMatchObject({xp:90,lifetimeXp:90,xpToday:0,spinAvailable:false});
+ expect((await pg.query('SELECT * FROM cinegeek_xp_events WHERE id=$1',[s.id])).rows).toHaveLength(1);
+});
+it('early ending permanently forfeits XP even if retried after the runtime',async()=>{
+ const s=await focus();await ageFocus(s.id,5398);expect(await call('end_cinegeek_focus',[s.id,false])).toMatchObject({status:'early',awarded:0});
+ await ageFocus(s.id,7000);expect(await call('end_cinegeek_focus',[s.id,false])).toMatchObject({status:'early',awarded:0});
+});
+it('abandon and explicit cancel cannot turn into a reward later',async()=>{
+ const s=await focus();await ageFocus(s.id,6000);await call('end_cinegeek_focus',[s.id,true]);
+ expect(await call('end_cinegeek_focus',[s.id,false])).toMatchObject({status:'cancelled',awarded:0});
+});
+it('retries keep the same start time/runtime and a new session cancels the previous one',async()=>{
+ const a=await focus();expect(await focus(30,98,'movie',0,0,a.id)).toEqual(a);
+ const b=await focus(45,99);await ageFocus(a.id,9999);
+ expect(await call('end_cinegeek_focus',[a.id,false])).toMatchObject({status:'cancelled',awarded:0});
+ expect((await pg.query("SELECT id FROM cinegeek_focus_sessions WHERE user_id=$1 AND status='active'",[user])).rows).toEqual([{id:b.id}]);
+});
+it('same movie waits 24 hours while other movies and separate episodes remain independent',async()=>{
+ const a=await focus();await ageFocus(a.id,6000);await call('end_cinegeek_focus',[a.id,false]);
+ const repeated=await focus();expect(repeated.eligible).toBe(false);await ageFocus(repeated.id,6000);
+ expect(await call('end_cinegeek_focus',[repeated.id,false])).toMatchObject({awarded:0});
+ const other=await focus(45,99);expect(other.eligible).toBe(true);
+ await pg.query("UPDATE cinegeek_focus_sessions SET ended_at=clock_timestamp()-interval '24 hours 1 second' WHERE id=$1",[a.id]);
+ expect((await focus()).eligible).toBe(true);
+ const ep=await focus(30,98,'tv',1,1);expect(ep.eligible).toBe(true);await ageFocus(ep.id,2000);await call('end_cinegeek_focus',[ep.id,false]);
+ expect((await focus(30,98,'tv',1,1)).eligible).toBe(false);expect((await focus(30,98,'tv',1,2)).eligible).toBe(true);
+});
+it('unknown runtime stays timer-only and never guesses a default reward',async()=>{
+ const s=await focus(null);expect(s.eligible).toBe(false);await ageFocus(s.id,10000);
+ expect(await call('end_cinegeek_focus',[s.id,false])).toMatchObject({awarded:0});expect((await access()).xp).toBe(0);
+});
+it('runtime is service-only and another account cannot end or reuse a session',async()=>{
+ await expect(call('start_cinegeek_focus',[user,randomUUID(),'movie',98,0,0,1])).rejects.toThrow('permission');
+ const s=await focus(),other=randomUUID();await pg.query('INSERT INTO auth.users VALUES($1)',[other]);
+ await expect(call('end_cinegeek_focus',[s.id,false],'authenticated',other)).rejects.toThrow('unavailable');
+ await expect(call('start_cinegeek_focus',[other,s.id,'movie',98,0,0,1],'service_role')).rejects.toThrow('already used');
+});
+it('Focus awards the full runtime independently of the arcade daily cap',async()=>{
+ await wallet(225);await pg.query('UPDATE cinegeek_xp SET daily_earned=225 WHERE user_id=$1',[user]);
+ const s=await focus(240);await ageFocus(s.id,14401);await call('end_cinegeek_focus',[s.id,false]);
+ expect(await access()).toMatchObject({xp:465,xpToday:225});
+});
+it('invalid runtimes roll back the attempted replacement of an active session',async()=>{
+ const s=await focus();for(const bad of [0,-1,1441])await expect(focus(bad)).rejects.toThrow();
+ expect((await pg.query('SELECT status FROM cinegeek_focus_sessions WHERE id=$1',[s.id])).rows[0]).toEqual({status:'active'});
+});
+
+it('the exact rollout SQL checks pass and roll all disposable fixtures back',async()=>{
+ const users=await pg.query('select count(*)::int n from auth.users');
+ await pg.exec(readFileSync(new URL('../docs/operations/focus-rewards-live-checks.sql',import.meta.url),'utf8'));
+ expect(await pg.query('select count(*)::int n from auth.users')).toEqual(users);
 });

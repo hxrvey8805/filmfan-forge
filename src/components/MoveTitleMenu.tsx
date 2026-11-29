@@ -65,7 +65,7 @@ export function MoveTitleMenu({ request, onClose, onMove, onRemove, onOpen }: {
               <button onClick={() => setConfirmRemoval(false)} autoFocus>Keep title</button>
               <button className="move-title-delete" onClick={onRemove}>Remove title</button>
             </div> : <>
-            {onOpen && <button className="move-title-option" onClick={onOpen}><span className="move-title-icon"><MessageSquare size={17}/></span><span className="move-title-label">Ask your geek</span><ArrowUpRight className="move-title-arrow" size={15}/></button>}
+            {onOpen && <button className="move-title-option" onClick={onOpen}><span className="move-title-icon"><MessageSquare size={17}/></span><span className="move-title-label">Focus room</span><ArrowUpRight className="move-title-arrow" size={15}/></button>}
             {shelves.map(destinationRow)}
             {onRemove && <button className="move-title-option move-title-delete" onClick={() => setConfirmRemoval(true)}>
               <span className="move-title-icon"><Trash2 size={17} aria-hidden="true"/></span><span className="move-title-label">Remove from list</span>

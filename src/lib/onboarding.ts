@@ -5,10 +5,10 @@ export const needsOnboarding = (user: { user_metadata?: Record<string, unknown> 
 
 // Design prices only. StoreKit products and entitlements must be connected and
 // verified before enabling purchases. This config never grants Pro access.
-export const PRO_PREVIEW = { monthlyPence: 899, annualPence: 7999, questionsPerMonth: 10, purchasesEnabled: false } as const;
-export const pounds = (pence: number) => new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(pence / 100);
-export const annualSavingPence = PRO_PREVIEW.monthlyPence * 12 - PRO_PREVIEW.annualPence;
-export const annualSavingPercent = Math.round(annualSavingPence / (PRO_PREVIEW.monthlyPence * 12) * 100);
+export const PRO_PREVIEW = { monthlyCents: 599, annualCents: 4999, currency: 'USD', purchasesEnabled: false } as const;
+export const formatPlanPrice = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', currencyDisplay:'code' }).format(cents / 100);
+export const annualSavingCents = PRO_PREVIEW.monthlyCents * 12 - PRO_PREVIEW.annualCents;
+export const annualSavingPercent = Math.round(annualSavingCents / (PRO_PREVIEW.monthlyCents * 12) * 100);
 
 export type OnboardingTitle = { id: number; type: 'tv' | 'movie'; title: string; year?: number; posterPath: string };
 export type OnboardingDraft = { step: number; titles: OnboardingTitle[]; plan: 'annual' | 'monthly' };

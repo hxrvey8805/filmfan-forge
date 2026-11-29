@@ -100,3 +100,8 @@
   .screening-room[data-chat=open] .focus-room-card { flex:0 1 29%; }
   .screening-room[data-chat=open] .room-chat { flex:1; }
 }
+
+.focus-reward-dock { flex:0 0 auto; padding:10px max(16px,4%) max(12px,env(safe-area-inset-bottom)); background:#201f24; border-top:1px solid #ffffff1a; }
+.focus-reward-status { display:flex; align-items:center; gap:.5rem; font-size:.82rem; color:#f3d891; line-height:1.5; }
+.focus-reward-status svg { flex-shrink:0; }
+.focus-reward-help { color:#bdb7c2; font-size:.73rem; line-height:1.45; padding-block:.3rem; }

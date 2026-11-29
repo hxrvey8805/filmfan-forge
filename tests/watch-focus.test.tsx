@@ -31,7 +31,7 @@ it("shows timer-only setup on an ordinary device and reports Guided Access separ
   expect(screen.getByText(timerOnly)).toBeTruthy();
   expect(screen.queryByRole("button", {name:"Choose apps"})).toBeNull();
   view.rerender(room(true)); fireEvent.click(action("Start focus"));
-  expect(action("End focus")).toBeTruthy();
+  expect(await screen.findByRole("button",{name:"End focus"})).toBeTruthy();
   view.rerender(room());
   act(() => notify({ ...unlocked, selectiveAvailable: false, locked: true }));
   expect(screen.getByText("Locked to CineGeek")).toBeTruthy();
@@ -63,10 +63,10 @@ it("remembers Timer only across visits even when apps are saved", async () => {
   await screen.findByText("3 apps ready to pause");
   fireEvent.click(action("Timer only")); view.unmount();
   const next = render(room());
-  await screen.findByRole("button", {name:"Choose apps"});
+  await screen.findByRole("button", {name:"Use saved apps"});
   expect(action("Timer only").getAttribute("aria-pressed")).toBe("true");
   next.rerender(room(true)); fireEvent.click(action("Start focus"));
-  expect(action("End focus")).toBeTruthy();
+  expect(await screen.findByRole("button",{name:"End focus"})).toBeTruthy();
   expect(native.startWithApps).not.toHaveBeenCalled();
 });
 
@@ -76,11 +76,11 @@ it("clears the selection in setup without starting a session; Start in the room 
   const view = render(room());
   fireEvent.click(await screen.findByRole("button", {name:"Edit apps"}));
   await screen.findByText(timerOnly); view.rerender(room(true)); fireEvent.click(action("Start focus"));
-  expect(action("End focus")).toBeTruthy();
+  expect(await screen.findByRole("button",{name:"End focus"})).toBeTruthy();
   expect(native.startWithApps).toHaveBeenCalledTimes(1);
 });
 
-it("keeps protection in the same episode, retries a failed release, and isolates the next episode", async () => {
+it("retries a failed release and cancels protection when leaving the room or changing episode", async () => {
   native.getStatus.mockResolvedValue({ ...unlocked, saved: 2 });
   native.startWithApps.mockResolvedValue({ started:true, paused:2, saved:2 });
   const view = render(room());
@@ -88,15 +88,18 @@ it("keeps protection in the same episode, retries a failed release, and isolates
   view.rerender(room(true)); fireEvent.click(action("Start focus"));
   await screen.findByRole("button", {name:"End focus"});
   const scope = { session:native.startWithApps.mock.calls[0][0].session };
-  view.rerender(room()); expect(screen.getByText("2 apps paused")).toBeTruthy();
-  view.rerender(room(true)); expect(native.finish).not.toHaveBeenCalled();
+  expect(native.finish).not.toHaveBeenCalled();
   native.finish.mockRejectedValueOnce(new Error("bridge busy"));
   fireEvent.click(action("End focus")); await screen.findByRole("alert");
-  fireEvent.click(action("End focus")); await screen.findByRole("button", {name:"Start again"});
+  fireEvent.click(action("Restore app access")); await screen.findByRole("button", {name:"Start again"});
   expect(native.finish).toHaveBeenLastCalledWith(scope);
   fireEvent.click(action("Start again")); await screen.findByRole("button", {name:"End focus"});
-  native.finish.mockClear(); view.rerender(room(false,"2"));
-  await screen.findByText("2 apps ready to pause"); expect(native.finish).toHaveBeenCalledWith(scope);
+  const nextScope={session:native.startWithApps.mock.lastCall?.[0].session};
+  native.finish.mockClear(); view.rerender(room());
+  expect(native.finish).toHaveBeenCalledWith(nextScope);
+  expect(screen.getByText("2 apps ready to pause")).toBeTruthy();
+  view.rerender(room(false,"2"));
+  await screen.findByText("2 apps ready to pause"); expect(native.finish).toHaveBeenCalledWith(nextScope);
   act(() => notify({ ...unlocked,...scope,paused:2 }));
   expect(screen.queryByText("2 apps paused")).toBeNull();
   view.rerender(room(true,"2")); expect(action("Start focus")).toBeTruthy();

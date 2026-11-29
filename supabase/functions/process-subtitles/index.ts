@@ -1,3 +1,4 @@
+import {COMPANION_CHAT_ENABLED,retiredCompanionResponse} from '../_shared/companion-retired.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUBTITLE_VERSION } from "../_shared/companion.ts";
@@ -6,6 +7,7 @@ import { loadSubtitleFile, SubtitleProviderError } from "../_shared/subtitle-pro
 
 const headers = { 'Content-Type': 'application/json' };
 serve(async (req) => {
+  if(req.method!=='OPTIONS'&&!COMPANION_CHAT_ENABLED)return retiredCompanionResponse();
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   // Subtitle ingestion is an internal operation, not a public paid-API proxy.
   if (!serviceKey || req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {

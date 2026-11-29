@@ -70,7 +70,7 @@ const SearchModal = ({ open, onOpenChange, onSelect, listType, listName }: Searc
       <DialogContent className="w-[calc(100%-32px)] max-w-2xl max-h-[85dvh] rounded-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {listType === "companion" ? "Ask your geek" : "Add to " + (
+            {listType === "companion" ? "Focus room" : "Add to " + (
               listName ?? (listType === "favourite" ? "Favourites" :
               listType === "watchlist" ? "Watch List" : 
               listType === "watching" ? "Currently Watching" :

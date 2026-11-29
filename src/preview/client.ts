@@ -6,7 +6,8 @@ import {gamePath,verifyGamePath} from "../../supabase/functions/_shared/game-ver
 import { SHELF_CONFLICTS, type LibraryShelfId } from '../lib/library-shelves';
 let samplePlan="free", sampleReward="xp", previewSpinEarned=false, previewSpinUsed=false;
 let previewXp=new URLSearchParams(window.location.search).get('sampleXp')==='2000'?2000:750;
-const previewLifetimeXp=Math.max(previewXp,1250);
+let previewLifetimeXp=Math.max(previewXp,1250);
+const previewFocus=new Map<string,{id:string;runtime_minutes:number;eligible:boolean;status:string;awarded:number;started:number}>();
 const previewRedemptions=new Map<string,Record<string,unknown>>();
 const previewSkins=new Set(['jedi']);
 let previewSpinPrize:Record<string,unknown>|null=null;
@@ -161,6 +162,15 @@ export const supabase = {
   },
   from,
   rpc: async (name: string,args:Record<string,unknown>={}) => {
+    if(name==='end_cinegeek_focus'){
+      const session=previewFocus.get(String(args.p_session));if(!session)return unavailable();
+      if(session.status==='active'){
+        session.status=args.p_cancel?'cancelled':Date.now()-session.started>=session.runtime_minutes*60000?'completed':'early';
+        session.awarded=session.status==='completed'?session.runtime_minutes:0;
+        previewXp+=session.awarded;previewLifetimeXp+=session.awarded;
+      }
+      return {data:{...session},error:null};
+    }
     if(name==='decide_cinegeek_pack'||name==='decide_cinegeek_pack_v2'){
       const fail=(message:string)=>({data:null,error:{message,code:'P0001'}});
       const pack=tables.user_packs.find(p=>p.id===args.p_pack);if(!pack||!currentSession())return unavailable();
@@ -247,6 +257,11 @@ export const supabase = {
   functions: {
     invoke: async (name: string, options: { body?: Record<string, unknown> } = {}) => {
       const body = options.body ?? {};
+      if(name==='focus-session'){
+        for(const session of previewFocus.values())if(session.status==='active')session.status='cancelled';
+        const session={id:String(body.session),runtime_minutes:body.mediaType==='tv'?60:155,eligible:true,status:'active',awarded:0,started:Date.now()};
+        previewFocus.set(session.id,session);return {data:{...session},error:null};
+      }
       if(name==='open-pack'){
         const pack=tables.user_packs.find(p=>p.id===body.packId&&!p.is_opened);
         return pack?{data:{packType:pack.pack_type,person:previewPackPeople[String(pack.id)]},error:null}:unavailable();

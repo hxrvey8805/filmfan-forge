@@ -2,7 +2,6 @@ import { useContext, useId, useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { GeekViewer, useGeekOutfit } from "@/hooks/use-geek-outfit";
 import { readBookmark } from "@/lib/viewing-bookmark";
-import { formatTimestamp } from "../../supabase/functions/_shared/companion";
 import { GeekAvatar } from "./GeekAvatar";
 import { PosterArtwork } from "./PosterArtwork";
 
@@ -44,14 +43,14 @@ export function WatchingSpotlight<T extends WatchingTitle>({ titles, onOpen, onF
       <div className="spotlight-poster"><PosterArtwork src={title.posterPath} type={title.type} /></div>
     </div> : <div className="spotlight-body spotlight-empty">
       <h2>What are we watching?</h2>
-      <p className="spotlight-meta">Pick a movie or show to meet your geek inside the story.</p>
+      <p className="spotlight-meta">Pick a movie or show to settle into your Focus room.</p>
     </div>}
     <button className="spotlight-open" onClick={() => title ? onOpen(title) : onFindTitle()} aria-describedby={resume ? placeId : undefined}
-      aria-label={title ? `Ask your geek about ${title.title}` : "Find your first title"}>
+      aria-label={title ? `Open Focus room for ${title.title}` : "Find your first title"}>
       <span className="spotlight-sprite"><GeekAvatar look={look} /></span>
       <span className="spotlight-invite">
-        <strong>{title ? "Ask your geek" : "Find your first title"}</strong>
-        <small id={placeId}>{resume ? `Resume · ${resume.mediaType === "tv" ? `S${resume.seasonNumber} E${resume.episodeNumber} · ` : ""}${formatTimestamp(resume.seconds)}`
+        <strong>{title ? "Focus room" : "Find your first title"}</strong>
+        <small id={placeId}>{resume ? `Continue · ${resume.mediaType === "tv" ? `S${resume.seasonNumber} E${resume.episodeNumber}` : "Movie"}`
           : title ? "Here when you need me." : "I saved you a seat."}</small>
       </span>
       <span className="spotlight-launch"><ArrowUpRight size={19} aria-hidden="true" /></span>

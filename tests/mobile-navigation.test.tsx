@@ -46,7 +46,7 @@ describe('mobile destinations', () => {
   it('keeps the game mounted and prevents destination changes until it finishes', async () => {
     await open('/dashboard?tab=play&view=game');
     fireEvent.click(screen.getByRole('button', { name: 'Begin game' }));
-    for (const name of ['Home', 'Profile', 'Back to Play', 'CineGeek home', 'Open store']) {
+    for (const name of ['Home', 'Profile', 'Back to Play', 'CineGeek home', 'Open XP store']) {
       expect((screen.getByRole('button', { name, exact: true }) as HTMLButtonElement).disabled).toBe(true);
     }
     fireEvent.click(screen.getByRole('button', { name: 'Play', exact: true }));

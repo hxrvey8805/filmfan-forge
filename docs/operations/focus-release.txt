@@ -1,0 +1,66 @@
+CineGeek Focus release — 29 November 2026
+
+Scope
+- Remove subtitle-based Q&A from the public UI and return HTTP 410 before any
+  provider, caption, budget or account work in the five retired endpoints.
+- Keep AI-powered Smart Lists and their existing consent, limits and model.
+- Keep Geek customisation, tracking, arcade, six-card collections and XP prices.
+- Focus earns 1 XP per verified TMDB runtime minute when manually ended after
+  the full runtime. Overrun is allowed with no extra XP. Early end, leaving the
+  room, cold restart or cancelled blocking earns none. No pause/unblock feature.
+- One active server session per account. A new session cancels its predecessor.
+  One successful reward per media type/title/season/episode every rolling 24h.
+- Unknown runtime means timer only, never a guessed reward. Rewards are separate
+  from the existing 225 XP games/spins cap and do not earn a daily spin.
+- Native continuous time includes iOS sleep, ignores wall-clock edits, and must
+  match a server elapsed-time check. A failed end can be retried without extra XP.
+- US reference prices: Monthly USD 5.99; Annual USD 49.99. The actual StoreKit
+  prices require separate App Store Connect configuration before purchase tests.
+
+Preservation
+The pre-pivot companion source remains in Git at base d856395 and earlier releases.
+The five server implementations remain behind COMPANION_CHAT_ENABLED=false.
+No historical conversation/caption/account data is deleted by this migration.
+Old binaries will receive the retirement response once the backend is deployed;
+restoring Q&A later requires a reviewed client/backend release, not just installing
+an old binary. Build 43's archive/export and native staging remain untouched.
+
+Deployment order
+1. Save a read-only baseline using supabase/release/public-release-preflight.sql.
+   Production sales must be false. Preserve all budget amounts, provider secrets,
+   usage totals, unknown-cost reservations and Smart List controls exactly.
+2. Apply only supabase/migrations/20261129220000_focus_session_rewards.sql once,
+   transactionally. If runner owns the transaction, remove only BEGIN/COMMIT.
+3. Run docs/operations/focus-rewards-live-checks.sql. It rolls back its disposable
+   test users, sessions, wallet entries and XP receipts using a subtransaction.
+4. Deploy focus-session and search-content, then these five retirement guards:
+   spoiler-free-companion, process-subtitles, annotate-speakers,
+   backfill-embeddings, cache-season-summary. Do not redeploy interpret-smart-list
+   or sort-by-custom-filter, change any secret, or alter payment/spending policies.
+5. Verify anonymous focus-session POST gets 401, a signed-in runtime is from the
+   exact TMDB movie or episode (never client minutes), and all five retired routes
+   return 410 / companion_retired without provider calls. Start/end an EARLY test
+   through the signed-in client; confirm zero award. Do not accelerate real user
+   timers or grant XP. Keep the full-duration phone test on the release checklist.
+6. Re-read baseline controls and confirm unchanged values and false real sales.
+7. Publish the matching web client/privacy pages only after server checks pass.
+   Native build 44 is separately staged from verified build 43 to preserve StoreKit,
+   password recovery and Screen Time integration. Do not replace its full native
+   tree with the repository scaffold. Native production purchases remain false.
+8. Update Apple subscription prices/copy and replace public/private screenshots
+   that advertise AI questions. Do not submit while Apple's Family Controls
+   rejection is unresolved. No resubmission or public release is authorized here.
+
+Verification
+- 1,688 tests / 108 files passed, including existing Smart List, economy, consent,
+  spoiler and legacy backend checks. One added exact rollout SQL check also passed
+  within the 80-test database suite (1,689 total distinct tests). Six additional episode-loading/retry tests pass.
+- TypeScript checks and production web build pass.
+- Native build 44 archive compiled with the continuous-clock bridge. Final
+  Onboarding retains verified StoreKit purchase/restore and localized prices.
+  All failures in the native full run were resolved: 34 targeted UI checks and
+  five local HTTP adapter checks pass; TypeScript passes.
+- iPad-sized local preview fits its viewport, with setup and room controls visible.
+- iPhone-sized local preview: room setup/start/manual early end verified.
+- Still required: deployed service checks, final packaged native audit, full
+  duration lock/unlock on phone, App Store prices and Apple rejection follow-up.
