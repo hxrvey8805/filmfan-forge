@@ -424,6 +424,51 @@ export type Database = {
         }
         Relationships: []
       }
+      cinegeek_focus_sessions: {
+        Row: {
+          awarded: number
+          eligible: boolean
+          ended_at: string | null
+          episode: number
+          id: string
+          media_type: string
+          runtime_minutes: number | null
+          season: number
+          started_at: string
+          status: string
+          title_id: number
+          user_id: string
+        }
+        Insert: {
+          awarded?: number
+          eligible: boolean
+          ended_at?: string | null
+          episode: number
+          id: string
+          media_type: string
+          runtime_minutes?: number | null
+          season: number
+          started_at?: string
+          status?: string
+          title_id: number
+          user_id: string
+        }
+        Update: {
+          awarded?: number
+          eligible?: boolean
+          ended_at?: string | null
+          episode?: number
+          id?: string
+          media_type?: string
+          runtime_minutes?: number | null
+          season?: number
+          started_at?: string
+          status?: string
+          title_id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       cinegeek_games: {
         Row: {
           awarded: number
@@ -1524,6 +1569,10 @@ export type Database = {
         }
         Returns: Json
       }
+      end_cinegeek_focus: {
+        Args: { p_cancel?: boolean; p_session: string }
+        Returns: Json
+      }
       end_cinegeek_game: { Args: { p_game: string }; Returns: undefined }
       end_companion_question_attempt: {
         Args: {
@@ -1755,6 +1804,18 @@ export type Database = {
       }
       spin_cinegeek_reward: { Args: never; Returns: Json }
       spin_cinegeek_reward_v2: { Args: never; Returns: Json }
+      start_cinegeek_focus: {
+        Args: {
+          p_episode: number
+          p_media: string
+          p_runtime: number
+          p_season: number
+          p_session: string
+          p_title: number
+          p_user: string
+        }
+        Returns: Json
+      }
       start_cinegeek_game: {
         Args: { p_game: string; p_start: number; p_target: number }
         Returns: Json

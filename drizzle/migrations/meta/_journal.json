@@ -113,6 +113,13 @@
       "when": 1795775560416,
       "tag": "0015_xp_collection_strategy",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795995581632,
+      "tag": "0016_focus_session_rewards",
+      "breakpoints": true
     }
   ]
 }
