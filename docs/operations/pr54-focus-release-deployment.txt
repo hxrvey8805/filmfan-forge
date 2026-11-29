@@ -1,0 +1,90 @@
+CineGeek PR #54 Focus Release Deployment Receipt
+Date: 2026-11-29 UTC
+Merged commit: 73779585ffeb8f34dea726480895c0596a71753b
+Tested head: 55dca84bd04448bfa409a4bb62d414b064c2114a
+Release checklist: docs/operations/focus-release.txt
+
+1. SOURCE VERIFICATION
+- git rev-parse HEAD: 73779585ffeb8f34dea726480895c0596a71753b (clean working tree)
+- Checked SQL files (SHA-256):
+  - supabase/migrations/20261129220000_focus_session_rewards.sql: b597e588d9cbf20a9abfd2d4de1f5f826374439dabe9d0987683ef1e83573b43
+  - docs/operations/focus-rewards-live-checks.sql: 02707c47a413698deae2687c9b4ee9cd43f0bd7a09f6e3503ba36379331b114a
+  - supabase/release/public-release-preflight.sql: 9b463a85dc708f298c5c5fc532105f77da7b1c835615b53437e5df774005ae5c
+- Deployed function entrypoints (SHA-256):
+  - supabase/functions/focus-session/index.ts: d8a3d02ce291a96dc5a898d6f26fc3b118781f6ead7fc8d603bcaeb1a4d208a1
+  - supabase/functions/search-content/index.ts: df5974c830892bdd7047561f22cdb492e35802a731d9a5825c5f385235e53fcb
+  - supabase/functions/spoiler-free-companion/index.ts: f80a43a2b78d85efc46d9c50effe73e01060f94e99b61b186b67629c241d539d
+  - supabase/functions/process-subtitles/index.ts: 514847498fc65207c4684c6d2d754e2e412bbc4ec36672423b33505f1d85c8af
+  - supabase/functions/annotate-speakers/index.ts: f687c67ddf73423e1ac7e0896b322a264290b614ee3bf156201d613ae8d64001
+  - supabase/functions/backfill-embeddings/index.ts: ff1e973617873f6ea692d9f630382c2c54ac8924211a0f4e0caa26275c11516a
+  - supabase/functions/cache-season-summary/index.ts: 46057629bb3e2d31b51b03a19c1d26c9e3690b381eac2a14876ac4a480fa4ba4
+- Key shared modules (SHA-256):
+  - supabase/functions/_shared/focus-runtime.ts: 7349a62bea7cf655df72b6dc21ad178dfc8ecaa8424388ec9e1d6f533c616402
+  - supabase/functions/_shared/companion-retired.ts: 3fcda5d1db6335a883a904b40afd54a2fd35656c474860626dce000854faf2b1
+
+2. PREFLIGHT BASELINE (READ-ONLY)
+- production_verification_enabled: true
+- production_sales_enabled: false
+- review_verification_enabled: true
+- review_sales_enabled: true
+- question_policy: enabled=true, question_limit_micro_usd=350000, user_month_limit_micro_usd=4000000, user_day_limit_micro_usd=null
+- global_ai_budget (sol-beta): enabled=true, limit_micro_usd=50000000, committed_micro_usd=4125681, halted_reason=null
+- unknown_holds (companion_sol_calls status='unknown'): [137380, 137837]
+- focus_table_exists: false
+- Existing table fingerprints:
+  - cinegeek_xp: count=9, md5=36e6c3a955b427ab640af8b107d7d67f
+  - cinegeek_xp_events: count=20, md5=54cf1c2906d29ad5ece638c213b0f1e4
+  - cinegeek_unlocks: count=0, md5=d41d8cd98f00b204e9800998ecf8427e
+  - user_collection: count=31, md5=15350e927aa6ba8453fee11dce07b6ab
+
+3. MIGRATION RECEIPT
+- Reviewed source file (unchanged): supabase/migrations/20261129220000_focus_session_rewards.sql
+  - SHA-256: b597e588d9cbf20a9abfd2d4de1f5f826374439dabe9d0987683ef1e83573b43
+- Applied transactionally as: drizzle/migrations/0016_focus_session_rewards.sql
+  - Outer BEGIN; and COMMIT; omitted for the transactional migration runner; interior SQL preserved verbatim.
+  - Applied file SHA-256: eef24544af2d65780da6fda12735c0f475e378e3b47a6a738993e2e0dbb3585b
+  - Result: Applied successfully; src/integrations/supabase/types.ts regenerated.
+
+4. ROLLBACK-ONLY LIVE CHECKS (docs/operations/focus-rewards-live-checks.sql)
+- Result:
+  {"passed": true, "fixtures_rolled_back": true, "fixed_runtime_reward": true, "idempotency": true, "cooldown_24h": true, "one_active_session": true, "early_forfeit": true, "unknown_runtime_timer_only": true, "permissions": true}
+
+5. EDGE FUNCTION DEPLOYMENTS (7 FUNCTIONS ONLY)
+- Deployed: focus-session, search-content, spoiler-free-companion, process-subtitles, annotate-speakers, backfill-embeddings, cache-season-summary
+- Not redeployed: interpret-smart-list, sort-by-custom-filter
+- Submitted source SHA-256:
+  - focus-session: 9de04e113a864661338edfbf8593aa1e84e82f8ec1b8d6a9e35d802fb37f4933
+  - search-content: dbcce659053b54f8ef25f28cf8a85ce7d533b308d00dcb1ebbf09f4e6f00a57c
+  - spoiler-free-companion: 9b306d71f35a23e40525e03a99eab48d3ba5be393686f7e166bbfd3742ee710e
+  - process-subtitles: 76038ef952e767507a78fe411edd5d9d1b959cf3894183516ca8298eac647055
+  - annotate-speakers: 387edd35c60cae85b77292c7535f901185b9929a583191766cc2179876f95c1e
+  - backfill-embeddings: dffc262998e5bb2e670d885176df4fe9033b24e597d0e0a77a5e7d3c880fd9ea
+  - cache-season-summary: c7e5b1272639598f2e177e4dbac91506ac83b893392d00cece6013abaeefc284
+
+6. HTTP VERIFICATION PROBES (UNAUTHENTICATED POST {})
+- focus-session: HTTP 401 — {"error":"Sign in to start Focus."}
+- spoiler-free-companion: HTTP 410 — {"error":"AI chat is not available in this version of CineGeek.","code":"companion_retired","questionUsed":false}
+- process-subtitles: HTTP 410 — {"error":"AI chat is not available in this version of CineGeek.","code":"companion_retired","questionUsed":false}
+- annotate-speakers: HTTP 410 — {"error":"AI chat is not available in this version of CineGeek.","code":"companion_retired","questionUsed":false}
+- backfill-embeddings: HTTP 410 — {"error":"AI chat is not available in this version of CineGeek.","code":"companion_retired","questionUsed":false}
+- cache-season-summary: HTTP 410 — {"error":"AI chat is not available in this version of CineGeek.","code":"companion_retired","questionUsed":false}
+
+7. POSTFLIGHT VERIFICATION (UNCHANGED CONTROLS & FINGERPRINTS)
+- production_verification_enabled: true (unchanged)
+- production_sales_enabled: false (unchanged)
+- review_verification_enabled: true (unchanged)
+- review_sales_enabled: true (unchanged)
+- question_policy: enabled=true, question_limit_micro_usd=350000, user_month_limit_micro_usd=4000000, user_day_limit_micro_usd=null (unchanged)
+- global_ai_budget (sol-beta): enabled=true, limit_micro_usd=50000000, committed_micro_usd=4125681, halted_reason=null (unchanged)
+- unknown_holds: [137380, 137837] (unchanged)
+- cinegeek_focus_sessions row count: 0 (no fixtures retained)
+- Existing table fingerprints (exact match):
+  - cinegeek_xp: count=9, md5=36e6c3a955b427ab640af8b107d7d67f
+  - cinegeek_xp_events: count=20, md5=54cf1c2906d29ad5ece638c213b0f1e4
+  - cinegeek_unlocks: count=0, md5=d41d8cd98f00b204e9800998ecf8427e
+  - user_collection: count=31, md5=15350e927aa6ba8453fee11dce07b6ab
+
+8. WEB PUBLICATION
+- Requested publication to https://cinegeek.lovable.app (no custom domain purchase; deployment scheduled, completion not yet confirmed).
+- Security scan status prior to publish: 0 critical findings (1 warn: AUTH_CONFIG leaked password protection).
+- No AI calls, no secret changes, no budget/sales changes, no Apple submissions.
