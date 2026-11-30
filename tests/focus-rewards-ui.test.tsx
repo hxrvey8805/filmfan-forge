@@ -46,5 +46,5 @@ it('failed starts do not run the clock and unknown runtime never promises XP',as
  api.start.mockRejectedValueOnce(Error('Runtime unavailable'));render(view());await click('Start focus');
  expect(screen.getByRole('button',{name:'Start focus'})).toBeTruthy();expect(screen.getByText('00:00')).toBeTruthy();
  api.start.mockImplementation(async(_:unknown,id:string)=>({id,runtime_minutes:null,eligible:false,status:'active',awarded:0}));
- await click('Start focus');expect(screen.getByText('Runtime unavailable · timer only')).toBeTruthy();
+ await click('Start focus');expect(screen.getByText('Timer only')).toBeTruthy();expect(screen.getByText('Runtime unavailable')).toBeTruthy();
 });
