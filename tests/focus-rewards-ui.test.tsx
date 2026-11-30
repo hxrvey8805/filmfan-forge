@@ -17,6 +17,37 @@ beforeEach(()=>{
  api.end.mockImplementation(async(id:string,cancel:boolean)=>({id,runtime_minutes:90,eligible:true,status:cancel?'cancelled':'completed',awarded:cancel?0:90}));
 });
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
+it('shows Starting while the reward session is prepared and starts the clock only after confirmation',async()=>{
+ let confirm!:()=>void;
+ api.start.mockImplementationOnce((_:unknown,id:string)=>new Promise(resolve=>{
+  confirm=()=>resolve({id,runtime_minutes:90,eligible:true,status:'active',awarded:0});
+ }));
+ render(view());await click('Start focus');
+ const starting=screen.getByRole('button',{name:'Starting…'}) as HTMLButtonElement;
+ expect(starting.disabled).toBe(true);expect(starting.getAttribute('aria-busy')).toBe('true');
+ expect(screen.queryByRole('button',{name:'Start again'})).toBeNull();
+ expect(screen.queryByRole('button',{name:'End focus'})).toBeNull();
+ now=5000;await act(async()=>vi.advanceTimersByTime(5000));
+ expect(screen.getByText('00:00')).toBeTruthy();
+ await click('Starting…');await click('Pull lamp');expect(api.start).toHaveBeenCalledTimes(1);
+ await act(async()=>confirm());expect(screen.getByRole('button',{name:'End focus'})).toBeTruthy();
+ now=6000;await act(async()=>vi.advanceTimersByTime(1000));expect(screen.getByText('00:01')).toBeTruthy();
+});
+it('hides the previous result during a delayed restart and recovers the button after a failed start',async()=>{
+ render(view());await click('Start focus');now=60000;await click('End focus');
+ expect(screen.getByText('Session ended')).toBeTruthy();
+ let fail!:(error:Error)=>void;
+ api.start.mockImplementationOnce(()=>new Promise((_,reject)=>{fail=reject;}));
+ await click('Start again');
+ expect((screen.getByRole('button',{name:'Starting…'}) as HTMLButtonElement).disabled).toBe(true);
+ expect(screen.queryByText('Session ended')).toBeNull();expect(screen.queryByText('No XP earned')).toBeNull();
+ expect(screen.getByText('00:00')).toBeTruthy();
+ await act(async()=>fail(Error('Offline')));
+ expect(screen.getByRole('alert').textContent).toContain('Offline');
+ expect((screen.getByRole('button',{name:'Start again'}) as HTMLButtonElement).disabled).toBe(false);
+ expect(screen.queryByRole('button',{name:'Starting…'})).toBeNull();
+ await click('Start again');expect(screen.getByRole('button',{name:'End focus'})).toBeTruthy();
+});
 it('never awards at the threshold automatically, keeps timing overtime, then ends for the fixed reward',async()=>{
  render(view());await click('Start focus');now=90*60000;
  await act(async()=>vi.advanceTimersByTime(1000));expect(screen.getByText(/90 XP ready/)).toBeTruthy();expect(api.end).not.toHaveBeenCalled();

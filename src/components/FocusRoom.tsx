@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from "react";
-import { CircleStop, Play, Zap } from "lucide-react";
+import { CircleStop, LoaderCircle, Play, Zap } from "lucide-react";
 import { GeekViewer, useGeekOutfit } from "@/hooks/use-geek-outfit";
 import { useViewerPreference } from "@/hooks/use-viewer-preference";
 import { decodeRoomStyle, defaultRoomStyle, roomStyles } from "@/lib/room-styles";
@@ -37,7 +37,7 @@ export function FocusRoom(props: FocusRoomProps) {
 function FocusRoomContent({ target, runtimeMinutes, title, episodeLabel, active, validPosition, chatting = false, setup, children, viewer }: FocusRoomProps & { viewer: string }) {
   const { look } = useGeekOutfit();
   const { value: roomStyle, choose, ready } = useViewerPreference("room", defaultRoomStyle, decodeRoomStyle);
-  const { seconds, running, protection, checking, busy, error, recovery, useApps,
+  const { seconds, running, protection, checking, busy, starting, error, recovery, useApps,
     toggleSession, restoreAccess, editApps, timerOnly, useSavedApps, reward, pendingEnd, retryResult } = useWatchFocus(viewer, active, validPosition, target);
   const palette = roomStyles[roomStyle];
   if (!active) {
@@ -51,25 +51,27 @@ function FocusRoomContent({ target, runtimeMinutes, title, episodeLabel, active,
     </div>;
     return setup ? setup(options, busy || checking) : options;
   }
-  const time = sessionTime(seconds ?? 0);
+  const time = sessionTime(starting ? 0 : seconds ?? 0);
   const canUseLamp = !busy && !checking && !recovery && !pendingEnd && (running || validPosition);
   const toggleFromLamp = () => { if (canUseLamp) void toggleSession(); };
-  const sessionRuntime = reward ? reward.runtime_minutes : runtimeMinutes;
-  const rewardReady = running && reward?.eligible && !!sessionRuntime && seconds !== null && seconds >= sessionRuntime * 60;
+  const sessionReward = starting ? null : reward;
+  const sessionRuntime = sessionReward ? sessionReward.runtime_minutes : runtimeMinutes;
+  const rewardReady = running && sessionReward?.eligible && !!sessionRuntime && seconds !== null && seconds >= sessionRuntime * 60;
   const rewardLabel = pendingEnd ? 'Saving your result…'
-    : reward?.awarded ? `+${reward.awarded} XP earned`
-    : reward && reward.status !== 'active' ? 'Session ended'
-    : running && reward && !reward.eligible ? 'Timer only'
+    : sessionReward?.awarded ? `+${sessionReward.awarded} XP earned`
+    : sessionReward && sessionReward.status !== 'active' ? 'Session ended'
+    : running && sessionReward && !sessionReward.eligible ? 'Timer only'
     : sessionRuntime ? `${sessionRuntime} XP${rewardReady ? ' ready' : ''}` : 'Timer only';
   const rewardCaption = pendingEnd ? 'Finishing up'
-    : reward?.awarded ? 'Time well spent.'
-    : reward && reward.status !== 'active' ? 'No XP earned'
-    : running && reward && !reward.eligible ? (sessionRuntime ? 'Reward already collected · 24h' : 'Runtime unavailable')
+    : sessionReward?.awarded ? 'Time well spent.'
+    : sessionReward && sessionReward.status !== 'active' ? 'No XP earned'
+    : running && sessionReward && !sessionReward.eligible ? (sessionRuntime ? 'Reward already collected · 24h' : 'Runtime unavailable')
     : rewardReady ? 'End Focus to collect' : sessionRuntime ? `Complete ${sessionRuntime} min` : 'Runtime unavailable';
-  const focusAction = <button type="button" className="focus-session-action" onClick={toggleSession}
+  const focusAction = <button type="button" className="focus-session-action" onClick={toggleSession} aria-busy={starting}
     disabled={busy || checking || (!!pendingEnd&&!recovery) || (!recovery && !running && !validPosition)}>
-    {running ? <CircleStop size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-    {recovery ? "Restore app access" : running ? "End focus" : seconds === null ? "Start focus" : "Start again"}
+    {starting ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+      : running ? <CircleStop size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+    {recovery ? "Restore app access" : starting ? "Starting…" : running ? "End focus" : seconds === null ? "Start focus" : "Start again"}
   </button>;
   return <section className="focus-room screening-room" data-chat={chatting ? "open" : "closed"} aria-label="Your screening room"
     data-session={running ? "active" : "idle"} data-room-style={roomStyle} style={roomStyle === defaultRoomStyle ? undefined : palette.paint}>
@@ -84,7 +86,7 @@ function FocusRoomContent({ target, runtimeMinutes, title, episodeLabel, active,
     <div className="focus-reward-dock">
       <div className="room-dock-controls">
         <div className="focus-reward-summary">
-          <div className="focus-reward-status" role="status" data-ready={rewardReady || Boolean(reward?.awarded)}>
+          <div className="focus-reward-status" role="status" data-ready={rewardReady || Boolean(sessionReward?.awarded)}>
             <span><Zap size={16} aria-hidden="true" /><strong>{rewardLabel}</strong></span>
             <small>{rewardCaption}</small>
           </div>

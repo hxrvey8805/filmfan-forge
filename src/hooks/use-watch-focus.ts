@@ -20,6 +20,7 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
   const [protection, setProtection] = useState<FocusStatus | null>(null);
   const [checking, setChecking] = useState(Boolean(iosWatchFocus));
   const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
   const [recovery, setRecovery] = useState(false);
   const generation = useRef(0);
@@ -134,7 +135,7 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
     const live = () => mounted.current && generation.current === current;
     const id = crypto.randomUUID(); // new for every operation; late End can never stop a newer run
     session.current = id;
-    requesting.current = true; setBusy(true); setError("");
+    requesting.current = true; setBusy(true); setStarting(!editOnly); setError("");
     try {
       await ready();
       if (!live()) return;
@@ -155,7 +156,7 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
       try { await releases?.release(id); if (live()) session.current = null; }
       catch { if (live()) { setRecovery(true); setError(releaseError); } return; }
       if (live()) setError(cause instanceof Error ? cause.message : "Couldn’t start app blocking. You can still use the timer.");
-    } finally { if (live()) { requesting.current = false; setBusy(false); } }
+    } finally { if (live()) { requesting.current = false; setBusy(false); setStarting(false); } }
   }
 
   async function restoreAccess() {
@@ -190,10 +191,10 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
     if(startTime.current===null){
       if(!validPosition||!activeRef.current)return;
       if(useApps){await startWithApps();return;}
-      requesting.current=true;setBusy(true);setError('');
+      requesting.current=true;setBusy(true);setStarting(true);setError('');
       try{await ready();await startTimer();}
       catch(cause){if(mounted.current)setError(cause instanceof Error?cause.message:'Couldn’t start Focus. Please try again.');}
-      finally{requesting.current=false;if(mounted.current)setBusy(false);}
+      finally{requesting.current=false;if(mounted.current){setBusy(false);setStarting(false);}}
       return;
     }
     requesting.current=true;setBusy(true);const current=generation.current;
@@ -214,7 +215,7 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
     finally{requesting.current=false;if(mounted.current)setBusy(false);}
   }
 
-  return {seconds,running:startedAt!==null,protection,checking,busy,error,recovery,useApps,reward,pendingEnd,retryResult,
+  return {seconds,running:startedAt!==null,protection,checking,busy,starting,error,recovery,useApps,reward,pendingEnd,retryResult,
     toggleSession,restoreAccess,editApps:()=>void startWithApps(true),
     timerOnly:()=>{setMode('timer');setError('');},useSavedApps:()=>{setMode('apps');setError('');}};
 }

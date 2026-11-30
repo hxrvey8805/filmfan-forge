@@ -56,7 +56,9 @@ it("cancels a pending start on episode switch and ignores its late completion", 
   native.startWithApps.mockReturnValue(pending.promise);
   const view = render(room(true));
   await waitFor(() => expect(action("Start focus").disabled).toBe(false));
-  fireEvent.click(action("Start focus")); fireEvent.click(action("Start focus"));
+  const start = action("Start focus");
+  fireEvent.click(start); fireEvent.click(start);
+  expect(action("Starting…").disabled).toBe(true);
   await waitFor(() => expect(native.startWithApps).toHaveBeenCalledTimes(1));
   const scope = {session:native.startWithApps.mock.lastCall![0].session};
   view.rerender(room(true,"2"));
@@ -171,6 +173,7 @@ it("uses the lamp for both directions and waits for native blocking and release 
   fireEvent.click(lamp);
   await waitFor(() => expect(native.startWithApps).toHaveBeenCalledTimes(1));
   expect(lamp.disabled).toBe(true);
+  expect(action("Starting…").disabled).toBe(true);
   expect(screen.queryByRole("button", {name:"End focus"})).toBeNull();
   expect(native.startWithApps).toHaveBeenCalledWith(expect.objectContaining({ viewer:"viewer", editOnly:false }));
   await act(async () => pending.resolve({started:true,paused:2,saved:2}));
