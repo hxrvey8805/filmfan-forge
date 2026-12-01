@@ -54,15 +54,16 @@
 .room-gaze { transform: translate(-.65px, -.15px); }
 .room-beam, .room-tv-rim, .room-lights-down { opacity: 0; }
 .room-tv-power { fill: #b67f5e; }
-.focus-room[data-session=active] .room-head { transform: rotate(6deg); }
-.focus-room[data-session=active] .room-gaze { transform: translate(-2px, .85px); }
-.focus-room[data-session=active] .room-tv-power { fill: #b7f4db; }
-.focus-room[data-session=active] .room-tv-rim { opacity: .9; }
-.focus-room[data-session=active] .room-beam { opacity: .74; }
-.focus-room[data-session=active] .room-lamp-glow { opacity: .14; }
-.focus-room[data-session=active] .room-shelf-light { opacity: .35; }
-.focus-room[data-session=active] .room-lights-down { opacity: .36; }
-.focus-room[data-session=active] .room-shade-light { opacity: .28; }
+/* Respond to the gesture immediately; timing and app-protection claims still wait for confirmation. */
+.focus-room:is([data-session=starting],[data-session=active]) .room-head { transform: rotate(6deg); }
+.focus-room:is([data-session=starting],[data-session=active]) .room-gaze { transform: translate(-2px, .85px); }
+.focus-room:is([data-session=starting],[data-session=active]) .room-tv-power { fill: #b7f4db; }
+.focus-room:is([data-session=starting],[data-session=active]) .room-tv-rim { opacity: .9; }
+.focus-room:is([data-session=starting],[data-session=active]) .room-beam { opacity: .74; }
+.focus-room:is([data-session=starting],[data-session=active]) .room-lamp-glow { opacity: .14; }
+.focus-room:is([data-session=starting],[data-session=active]) .room-shelf-light { opacity: .35; }
+.focus-room:is([data-session=starting],[data-session=active]) .room-lights-down { opacity: .36; }
+.focus-room:is([data-session=starting],[data-session=active]) .room-shade-light { opacity: .28; }
 .focus-hint { font-size: .76rem; }
 @media (prefers-reduced-motion: no-preference) {
   .room-mug-steam path {
@@ -75,7 +76,7 @@
   .room-tv-power { transition: fill .28s ease-out; }
   .room-tv-rim, .room-beam { transition: opacity .6s ease-out; }
   .room-lamp-glow, .room-shade-light, .room-shelf-light, .room-lights-down { transition: opacity 1.2s ease-in-out; }
-  .focus-room[data-session=active] :is(.room-lamp-glow, .room-shade-light, .room-shelf-light, .room-lights-down) { transition-delay: .18s; }
+  .focus-room:is([data-session=starting],[data-session=active]) :is(.room-lamp-glow, .room-shade-light, .room-shelf-light, .room-lights-down) { transition-delay: .08s; }
   /* Register each snack animation on Start so a new session always begins with a full bowl. */
   .room-snack-shoulder, .room-snack-elbow, .room-kernel-held, .room-kernel-on-pile {
     animation-duration: var(--snack-cycle); animation-timing-function: ease-in-out; animation-iteration-count: infinite;
@@ -180,7 +181,9 @@
 .room-cord-target:active { cursor:grabbing; }
 .room-cord-target:focus-visible { outline:2px solid #f6dba1; outline-offset:-3px; background:#ffe1a00c; }
 .room-cord-target:disabled { pointer-events:none; cursor:default; }
+.room-cord-line { transform-box:view-box; transform-origin:447px 170px; }
 @media(prefers-reduced-motion:no-preference) {
+  .room-lamp-cord:not([data-dragging=true]) :is(.room-cord-line,.room-cord-handle) { transition:transform .38s cubic-bezier(.22,1,.36,1); }
   .room-cord-glow { animation:room-cord-invite 1.8s ease-in-out 2; }
   @keyframes room-cord-invite { 50% { opacity:.35; } }
 }

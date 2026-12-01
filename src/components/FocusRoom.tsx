@@ -1,5 +1,5 @@
 import { useContext, type ReactNode } from "react";
-import { CircleStop, LoaderCircle, Play, Zap } from "lucide-react";
+import { CircleStop, LoaderCircle, Play, ShieldCheck, Zap } from "lucide-react";
 import { GeekViewer, useGeekOutfit } from "@/hooks/use-geek-outfit";
 import { useViewerPreference } from "@/hooks/use-viewer-preference";
 import { decodeRoomStyle, defaultRoomStyle, roomStyles } from "@/lib/room-styles";
@@ -74,14 +74,18 @@ function FocusRoomContent({ target, runtimeMinutes, title, episodeLabel, active,
     {recovery ? "Restore app access" : starting ? "Starting…" : running ? "End focus" : seconds === null ? "Start focus" : "Start again"}
   </button>;
   return <section className="focus-room screening-room" data-chat={chatting ? "open" : "closed"} aria-label="Your screening room"
-    data-session={running ? "active" : "idle"} data-room-style={roomStyle} style={roomStyle === defaultRoomStyle ? undefined : palette.paint}>
+    data-session={running ? "active" : starting ? "starting" : "idle"} data-room-style={roomStyle} style={roomStyle === defaultRoomStyle ? undefined : palette.paint}>
     <figure className="focus-room-card" aria-label={`${title} · ${episodeLabel}`}>
-      <FocusRoomScene look={look} running={running} styleName={palette.name} time={time} canUseLamp={canUseLamp} onToggleFocus={toggleFromLamp} />
+      <FocusRoomScene look={look} running={running} starting={starting} styleName={palette.name} time={time} canUseLamp={canUseLamp} onToggleFocus={toggleFromLamp} />
+      <div className="room-protection-overlay" role="status" aria-live="polite" aria-atomic="true">
+        {running && !recovery && (protection?.paused ?? 0) > 0 && <p className="room-protection-status">
+          <ShieldCheck size={14} aria-hidden="true" />
+          <span>{protection!.paused} {protection!.paused === 1 ? "app" : "apps"} paused</span>
+          <span className="sr-only"> · End focus to restore access</span>
+        </p>}
+      </div>
     </figure>
     <span role="timer" aria-live="off" aria-label={`Focus time: ${time}`} className="sr-only" />
-    {running && !recovery && (protection?.paused ?? 0) > 0 && <p className="room-protection-status" role="status">
-      {protection!.paused} {protection!.paused === 1 ? "app" : "apps"} paused · End focus to restore access
-    </p>}
     {error && <p role="alert" className="room-focus-error">{error}</p>}
     <div className="focus-reward-dock">
       <div className="room-dock-controls">

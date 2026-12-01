@@ -10,11 +10,13 @@ export function LampPullCord({ enabled, running = false, onToggleFocus }: { enab
   const pendingOwner = useRef<{ viewer: string | null } | null>(null);
   const showHint = hint.value !== 'used';
   const [pull, setPull] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const drag = useRef<Drag | null>(null);
   const suppressClick = useRef(false);
   const activated = useRef(false);
   useEffect(() => {
     drag.current = null;
+    setDragging(false);
     setPull(0);
     if (enabled) {
       activated.current = false;
@@ -42,6 +44,7 @@ export function LampPullCord({ enabled, running = false, onToggleFocus }: { enab
     const matrix = svg?.getScreenCTM?.();
     const scale = matrix ? Math.hypot(matrix.c, matrix.d) : 1;
     drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, scale: scale || 1 };
+    setDragging(true);
     suppressClick.current = false;
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
@@ -59,20 +62,24 @@ export function LampPullCord({ enabled, running = false, onToggleFocus }: { enab
     // before the threshold must not turn its synthetic click into a Focus toggle.
     suppressClick.current = Math.hypot(dx, dy) > 8;
     drag.current = null;
+    setDragging(false);
     setPull(0);
     if (dy >= pullThreshold && Math.abs(dx) < 36 && dy > Math.abs(dx)) activate();
   }
   function cancel() {
     if (!drag.current) return;
     drag.current = null;
+    setDragging(false);
     suppressClick.current = true;
     setPull(0);
   }
-  return <g className="room-lamp-cord" data-pulling={pull > 0 ? 'true' : undefined}>
+  return <g className="room-lamp-cord" data-dragging={dragging ? 'true' : undefined}>
     <g aria-hidden="true" pointerEvents="none" className="room-cord-art">
-      <path d={`M447 170v${19 + pull}`} fill="none" stroke="#61474b" strokeWidth="1.4" />
-      {enabled && !running && showHint && <circle className="room-cord-glow" cx="447" cy={191 + pull} r="9" fill="#ffe1a0" opacity=".16" />}
-      <circle cx="447" cy={191 + pull} r={enabled ? 3.4 : 2.3} fill="#d9b17d" stroke="#61474b" strokeWidth="1.6" />
+      <path className="room-cord-line" d="M447 170v19" style={{transform: `scaleY(${1 + pull / 19})`}} fill="none" stroke="#61474b" strokeWidth="1.4" />
+      <g className="room-cord-handle" style={{transform: `translateY(${pull}px)`}}>
+        {enabled && !running && showHint && <circle className="room-cord-glow" cx="447" cy="191" r="9" fill="#ffe1a0" opacity=".16" />}
+        <circle cx="447" cy="191" r="3.4" fill="#d9b17d" stroke="#61474b" strokeWidth="1.6" />
+      </g>
       {enabled && !running && showHint && pull === 0 && <g className="room-cord-hint">
         <path d="M426 212q14 0 18-13m-4 2 4-3 1 5" fill="none" stroke="#f5d7a5" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
         <rect x="336" y="201" width="91" height="24" rx="12" fill="#292330" fillOpacity=".88" stroke="#f5d7a5" strokeOpacity=".24" />

@@ -34,7 +34,7 @@ it("uses saved apps again without opening the picker after choosing Timer only",
   fireEvent.click(action("Timer only")); fireEvent.click(action("Use saved apps"));
   expect(native.startWithApps).not.toHaveBeenCalled();
   view.rerender(room(true)); fireEvent.click(action("Start focus"));
-  await screen.findByText("2 apps paused · End focus to restore access");
+  await screen.findByText("2 apps paused");
   expect(native.startWithApps).toHaveBeenCalledWith(expect.objectContaining({ editOnly: false }));
   fireEvent.click(action("End focus")); await screen.findByRole("button", {name:"Start again"});
   view.unmount(); render(room());
@@ -107,7 +107,7 @@ it("stops claiming protection when Screen Time access is revoked", async () => {
   act(() => notify({ ...unlocked, authorized:false, saved:undefined }));
   await screen.findByRole("button", {name:"Start again"});
   expect(screen.getByRole("alert").textContent).toContain("App blocking has ended");
-  expect(screen.queryByText("2 apps paused · End focus to restore access")).toBeNull();
+  expect(screen.queryByText("2 apps paused")).toBeNull();
   view.rerender(room()); expect(screen.getByText(timerOnly)).toBeTruthy();
   expect(action("Choose apps")).toBeTruthy();
 });
@@ -131,6 +131,7 @@ it("does not start the timer when app blocking fails, and releases a partial sta
   await waitFor(() => expect(action("Start focus").disabled).toBe(false));
   fireEvent.click(action("Start focus"));
   expect((await screen.findByRole("alert")).textContent).toContain("Screen Time access is off");
+  expect(screen.getByRole("region", {name:"Your screening room"}).getAttribute("data-session")).toBe("idle");
   expect(action("Start focus")).toBeTruthy();
   expect(native.finish).toHaveBeenCalledWith({session:native.startWithApps.mock.lastCall![0].session});
 });
@@ -175,10 +176,16 @@ it("uses the lamp for both directions and waits for native blocking and release 
   expect(lamp.disabled).toBe(true);
   expect(action("Starting…").disabled).toBe(true);
   expect(screen.queryByRole("button", {name:"End focus"})).toBeNull();
+  expect(screen.getByRole("region", {name:"Your screening room"}).getAttribute("data-session")).toBe("starting");
+  expect(screen.getByRole("group", {name:/Your geek settles in/})).toBeTruthy();
+  expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Focus time: 00:00");
+  expect(screen.queryByText("2 apps paused")).toBeNull();
   expect(native.startWithApps).toHaveBeenCalledWith(expect.objectContaining({ viewer:"viewer", editOnly:false }));
   await act(async () => pending.resolve({started:true,paused:2,saved:2}));
   await screen.findByRole("button", {name:"End focus"});
-  expect(screen.getByText("2 apps paused · End focus to restore access")).toBeTruthy();
+  const paused = screen.getByText("2 apps paused");
+  expect(paused.closest('[role="status"]')?.textContent).toContain("End focus to restore access");
+  expect(paused.closest('figure')).toBeTruthy();
   const release = deferred<void>();
   native.finish.mockReturnValue(release.promise);
   const endLamp = action("End focus with lamp cord");
