@@ -190,7 +190,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         </>}
 
         {step === 3 && <>
-          <p className="onboarding-eyebrow">Watch, earn and collect</p>
+          <p className="onboarding-eyebrow">YOUR CINEMATIC PROGRESSION.</p>
           <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Watch. Focus.<br /><em>Earn.</em></h1>
           <p className="onboarding-intro">Complete Focus sessions to earn XP and unlock rewards.</p>
           <RewardsPreview />
