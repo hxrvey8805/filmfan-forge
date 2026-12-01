@@ -2,6 +2,42 @@ import { titleKey, type LibraryTitle, type TitleFacts, type MetadataField, type 
 import { catalogueReleaseDate } from "./list-release";
 
 const cache = new Map<string, { facts: TitleFacts; until: number }>();
+type Priority = "foreground" | "background";
+type Job = { promise: Promise<void>; promote: () => void };
+const pending = new Map<string, Job>();
+const queue: { run: () => void; priority: Priority }[] = [];
+let running = 0;
+// Bound catalogue traffic across open lists and background checks together.
+function schedule(work: () => Promise<void>, priority: Priority): Job {
+  let entry: typeof queue[number];
+  const promise = new Promise<void>((resolve, reject) => {
+    entry = { priority, run: () => {
+      running++;
+      void work().then(resolve, reject).finally(() => { running--; drain(); });
+    } };
+    queue.push(entry);
+    drain();
+  });
+  return { promise, promote: () => { entry.priority = "foreground"; } };
+}
+function drain() {
+  while (running < 2 && queue.length) {
+    const foreground = queue.findIndex(job => job.priority === "foreground");
+    queue.splice(foreground < 0 ? 0 : foreground, 1)[0].run();
+  }
+}
+const fieldSet = (fields: MetadataField[]) => [...new Set(fields)].sort();
+
+export function cachedListMetadata(titles: LibraryTitle[], requested: MetadataField[]) {
+  const suffix = ":" + fieldSet(requested).join(",");
+  const facts = new Map<string, TitleFacts>();
+  for (const title of titles) {
+    const key = titleKey(title), item = cache.get(key + suffix);
+    if (item && item.until > Date.now()) facts.set(key, item.facts);
+  }
+  return facts;
+}
+export type ListMetadataResult = { facts: Map<string, TitleFacts>; failed: boolean };
 interface Cell { value: string }
 type Binding = Partial<Record<"id" | "field" | "value" | "entity" | "amount" | "unit" | "date" | "precision", Cell>>;
 const paths: Record<FactField, string> = {
@@ -61,14 +97,11 @@ export function factsFromBindings(type: LibraryTitle["type"], ids: number[], row
 }
 
 // Only public catalogue IDs are sent. No list names, account IDs or watch progress.
-async function loadBatch(type: LibraryTitle["type"], ids: number[], signal: AbortSignal, fields: MetadataField[]) {
+async function loadBatch(type: LibraryTitle["type"], ids: number[], fields: MetadataField[]) {
   const query = metadataQuery(type, ids, fields);
   if (!query) return;
   const controller = new AbortController();
-  const cancel = () => controller.abort();
-  if (signal.aborted) throw new DOMException("List closed", "AbortError");
-  signal.addEventListener("abort", cancel, { once: true });
-  const timeout = setTimeout(cancel, 18000);
+  const timeout = setTimeout(() => controller.abort(), 18000);
   try {
     const response = await fetch("https://query.wikidata.org/sparql?" + new URLSearchParams({ query, format: "json" }), {
       signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
@@ -79,26 +112,71 @@ async function loadBatch(type: LibraryTitle["type"], ids: number[], signal: Abor
     const result = factsFromBindings(type, ids, rows);
     for (const [key, facts] of result) cache.set(key + ":" + fields.join(","), { facts, until: Date.now() + 3_600_000 });
   } finally {
-    clearTimeout(timeout); signal.removeEventListener("abort", cancel);
+    clearTimeout(timeout);
   }
 }
 
-export async function listMetadata(titles: LibraryTitle[], signal: AbortSignal, requested: MetadataField[] = ["director", "genre", "runtime"]) {
-  const fields = [...new Set(requested)].sort();
+async function requestBatch(type: LibraryTitle["type"], ids: number[], fields: MetadataField[], priority: Priority, settled: (failed: boolean) => void) {
+  const keys = ids.map(id => type + ":" + id + ":" + fields.join(","));
+  const waiting = new Set(keys.flatMap(key => pending.get(key) ?? []));
+  if (priority === "foreground") for (const job of waiting) job.promote();
+  const fresh = ids.filter((_, i) => !pending.has(keys[i]) && (cache.get(keys[i])?.until ?? 0) <= Date.now());
+  if (fresh.length) {
+    const freshKeys = fresh.map(id => type + ":" + id + ":" + fields.join(","));
+    const job = schedule(() => loadBatch(type, fresh, fields), priority);
+    job.promise = job.promise.finally(() => {
+      for (const key of freshKeys) if (pending.get(key) === job) pending.delete(key);
+    });
+    for (const key of freshKeys) pending.set(key, job);
+    waiting.add(job);
+  }
+  // A newly added title can finish before an older shared request. Publish it
+  // immediately, and still wait for every request if one of them fails.
+  const results = await Promise.allSettled([...waiting].map(job => job.promise.then(
+    () => settled(false), error => { settled(true); throw error; },
+  )));
+  if (results.some(result => result.status === "rejected")) throw Error("Could not load some title details");
+}
+
+function untilCancelled<T>(work: Promise<T>, signal: AbortSignal) {
+  return new Promise<T>((resolve, reject) => {
+    const cancel = () => reject(new DOMException("List closed", "AbortError"));
+    signal.addEventListener("abort", cancel, { once: true });
+    if (signal.aborted) cancel();
+    void work.then(resolve, reject).finally(() => signal.removeEventListener("abort", cancel));
+  });
+}
+
+export async function listMetadata(titles: LibraryTitle[], signal: AbortSignal, requested: MetadataField[] = ["director", "genre", "runtime"], onProgress?: (result: ListMetadataResult) => void, priority: Priority = "foreground"): Promise<ListMetadataResult> {
+  const fields = fieldSet(requested);
   const suffix = ":" + fields.join(",");
-  const facts = new Map<string, TitleFacts>();
   let failed = false;
-  if (!fields.length) return { facts, failed };
+  const snapshot = () => ({ facts: cachedListMetadata(titles, fields), failed });
+  if (signal.aborted) throw new DOMException("List closed", "AbortError");
+  onProgress?.(snapshot());
+  if (!fields.length) return snapshot();
+  const batches: { type: LibraryTitle["type"]; ids: number[] }[] = [];
   for (const type of ["movie", "tv"] as const) {
-    const ids = [...new Set(titles.filter(t => t.type === type && Number.isSafeInteger(t.id) && t.id > 0 && (cache.get(titleKey(t) + suffix)?.until ?? 0) < Date.now()).map(t => t.id))];
-    for (let i = 0; i < ids.length; i += 20) {
-      try { await loadBatch(type, ids.slice(i, i + 20), signal, fields); }
-      catch (error) { if (signal.aborted) throw error; failed = true; break; }
+    const ids = [...new Set(titles.filter(t => t.type === type && Number.isSafeInteger(t.id) && t.id > 0 && (cache.get(titleKey(t) + suffix)?.until ?? 0) <= Date.now()).map(t => t.id))];
+    for (let i = 0; i < ids.length; i += 20) batches.push({ type, ids: ids.slice(i, i + 20) });
+  }
+  let next = 0;
+  async function worker() {
+    while (next < batches.length) {
+      if (signal.aborted) throw new DOMException("List closed", "AbortError");
+      const batch = batches[next++];
+      // Public lookups already in flight finish into the shared cache. Closing or
+      // refreshing one list must not cancel another list's identical lookup.
+      try { await untilCancelled(requestBatch(batch.type, batch.ids, fields, priority, batchFailed => {
+        if (signal.aborted) return;
+        failed ||= batchFailed;
+        onProgress?.(snapshot());
+      }), signal); }
+      catch (error) { if (signal.aborted) throw error; failed = true; }
+      if (signal.aborted) throw new DOMException("List closed", "AbortError");
+      onProgress?.(snapshot());
     }
   }
-  for (const title of titles) {
-    const key = titleKey(title), item = cache.get(key + suffix);
-    if (item && item.until > Date.now()) facts.set(key, item.facts);
-  }
-  return { facts, failed };
+  await Promise.all([worker(), worker()]);
+  return snapshot();
 }

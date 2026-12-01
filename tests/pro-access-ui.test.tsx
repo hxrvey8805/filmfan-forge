@@ -12,7 +12,7 @@ import {FocusRoom} from '../src/components/FocusRoom';
 import {HomeLists} from '../src/components/HomeLists';
 import {listMetadata} from '../src/lib/list-metadata';
 import {homeListKey} from '../src/lib/home-list-storage';
-vi.mock('../src/lib/list-metadata',()=>({listMetadata:vi.fn()}));
+vi.mock('../src/lib/list-metadata',()=>({listMetadata:vi.fn(),cachedListMetadata:()=>new Map()}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{rpc:vi.fn()}}));
 afterEach(()=>{cleanup();localStorage.clear();vi.clearAllMocks();});
 it.each(['free','monthly','annual'] as Plan[])('%s shows accurate entitlements and keeps purchases disabled',plan=>{
