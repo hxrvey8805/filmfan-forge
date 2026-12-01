@@ -13,6 +13,7 @@ export function FocusRewardInfo() {
     <PopoverContent className="focus-reward-guide" side="top" collisionPadding={16}
       aria-label="Focus rewards" onEscapeKeyDown={event => event.stopPropagation()}>
       <h3>Time well spent.</h3>
+      <p>Block distracting apps throughout Focus. If app blocking ends, no XP is earned.</p>
       <p>Earn 1 XP per minute of the official runtime. Reach the full runtime, then end Focus to collect.</p>
       <p>Ending early or leaving the room earns no XP. Extra time adds no bonus.</p>
       <p>Earn once per movie or episode every 24 hours. Rewards follow your Focus timer; video playback isn’t checked.</p>

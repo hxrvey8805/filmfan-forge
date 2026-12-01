@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { iosWatchFocus, watchFocusReady, type FocusStatus } from "@/lib/watch-focus";
 import { FocusReleases } from "@/lib/focus-release";
-import { useViewerPreference } from "./use-viewer-preference";
 
 import {focusNow} from '@/lib/focus-clock';
 import {startFocusReward,endFocusReward,type FocusTarget,type FocusRewardSession} from '@/lib/focus-rewards';
@@ -27,14 +26,16 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
   const mounted = useRef(false);
   const requesting = useRef(false);
   const session = useRef<string | null>(null);
+  const protectedSession = useRef<string | null>(null);
+  const protectionLost = useRef(false);
   const startTime = useRef<number | null>(null);
   const refreshRef = useRef<() => Promise<void>>(async () => {});
-  const preference = useViewerPreference<"timer" | "apps">("focus-mode", "apps", value =>
-    value === "timer" || value === "apps" ? value : null);
-  const [guestMode, setGuestMode] = useState<"timer" | "apps">("apps");
-  const setMode = preference.ready ? preference.choose : setGuestMode;
-  const useApps = Boolean(protection?.selectiveAvailable && protection.authorized !== false && !protection.locked && (protection.saved ?? 0) > 0
-    && (preference.ready ? preference.value : guestMode) === "apps");
+  const canStart = Boolean(iosWatchFocus && protection?.selectiveAvailable && !protection.locked);
+  const useApps = Boolean(protection?.selectiveAvailable && protection.authorized === true && !protection.locked && (protection.saved ?? 0) > 0);
+
+  function isProtected(state: FocusStatus, id: string) {
+    return state.session === id && state.paused > 0 && state.authorized === true && !state.releaseIssue;
+  }
 
   function stopTimer(elapsed?:number) {
     if(elapsed!==undefined)setSeconds(elapsed);
@@ -42,17 +43,36 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
   }
   function abandonReward(){
     const id=rewardId.current;rewardId.current=null;
+    if(mounted.current)setReward(value=>value?.status==='active'?{...value,status:'cancelled',awarded:0}:value);
     if(id)void endFocusReward(id,true).catch(()=>undefined);
   }
-  async function startTimer() {
+  async function startTimer(protectionId: string) {
     const id=crypto.randomUUID();
+    const cancelPreparedReward=()=>{
+      if(rewardId.current===id)rewardId.current=null;
+      // Leaving can race the server's insert. Cancel this exact ID again after
+      // its response, even when unmount already cleared the current ref.
+      if(target)void endFocusReward(id,true).catch(()=>undefined);
+    };
     try {
       setReward(null);setPendingEnd(null);
-      if(target){rewardId.current=id;const result=await startFocusReward(target,id);if(mounted.current)setReward(result);}
+      if(target){
+        rewardId.current=id;
+        const result=await startFocusReward(target,id);
+        if(!mounted.current||!activeRef.current){cancelPreparedReward();return false;}
+        setReward(result);
+      }
+      // Permission may change while the server prepares the reward. Never fall
+      // back to an unprotected timer if that happens.
+      const state = await iosWatchFocus!.getStatus({ viewer });
+      if (protectionLost.current || !isProtected(state, protectionId)) {
+        throw Error('App blocking has ended. Choose your apps before starting Focus again.');
+      }
       const now=await focusNow();
-      if(!mounted.current||!activeRef.current){abandonReward();return false;}
+      if(!mounted.current||!activeRef.current){cancelPreparedReward();return false;}
+      if(protectionLost.current)throw Error('App blocking has ended. Choose your apps before starting Focus again.');
       startTime.current=now;setSeconds(0);setStartedAt(now);setError('');return true;
-    }catch(cause){abandonReward();throw cause;}
+    }catch(cause){cancelPreparedReward();throw cause;}
   }
   async function saveResult(pending:{id:string;cancel:boolean}){
     try {
@@ -86,13 +106,19 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
     let reads = 0;
     const accept = (state: FocusStatus) => {
       if (!live()) return;
+      if (protectedSession.current && !isProtected(state, protectedSession.current)) protectionLost.current = true;
       setProtection(previous => ({ ...state, saved: state.authorized === false ? -1 : state.saved ?? previous?.saved ?? -1,
         paused: state.session === session.current ? state.paused : 0 }));
-      if (state.releaseIssue) { setError(releaseError); setRecovery(true); return; }
+      if (state.releaseIssue) {
+        // End has already frozen eligibility before intentionally releasing
+        // apps. Preserve that result if releasing needs a retry.
+        if(protectedSession.current){stopTimer();abandonReward();}
+        setError(releaseError);setRecovery(true);return;
+      }
       if (session.current && startTime.current !== null && !requesting.current
-          && (state.session !== session.current || state.paused === 0 || state.authorized === false)) {
+          && !isProtected(state, session.current)) {
         // Never leave the watching animation/timer claiming protection after iOS removes it.
-        const ended = session.current; session.current = null;
+        const ended = session.current; session.current = null;protectedSession.current=null;
         stopTimer();abandonReward();
         setError("App blocking has ended. Check your apps in viewing setup before starting Focus again.");
         void releases?.release(ended).catch(() => { if (live()) { setRecovery(true); setError(releaseError); } });
@@ -119,6 +145,7 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
     document.addEventListener("visibilitychange", foreground);
     return () => {
       mounted.current = false; generation.current = current + 1;
+      protectedSession.current=null;
       document.removeEventListener("visibilitychange", foreground);
       void listener?.then(handle => handle?.remove());
       abandonReward();
@@ -130,32 +157,38 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
 
   async function startWithApps(editOnly = false) {
     const native = iosWatchFocus;
-    if (!native || (!editOnly && !validPosition) || startTime.current !== null || requesting.current || recovery) return;
+    if (!native || !canStart || (!editOnly && !validPosition) || startTime.current !== null || requesting.current || recovery) return;
     const current = generation.current;
     const live = () => mounted.current && generation.current === current;
     const id = crypto.randomUUID(); // new for every operation; late End can never stop a newer run
     session.current = id;
+    protectedSession.current=null;protectionLost.current=false;
     requesting.current = true; setBusy(true); setStarting(!editOnly); setError("");
     try {
       await ready();
       if (!live()) return;
       const result = await native.startWithApps({ session: id, viewer, editOnly });
-      if (!live()) { await releases?.release(id); return; }
+      if (!live() || (!editOnly && !activeRef.current)) {
+        await releases?.release(id);
+        if(session.current===id)session.current=null;
+        return;
+      }
       if (result.saved !== undefined) setProtection(state => state && { ...state, saved: result.saved, authorized: true });
-      if (editOnly && result.saved !== undefined) setMode(result.saved > 0 ? "apps" : "timer");
       if (!editOnly && result.started && (result.paused ?? 0) > 0) {
+        protectedSession.current=id;
         setProtection(state => state && { ...state, session: id, paused: result.paused!, authorized: true });
-        if(!await startTimer()){await releases?.release(id);session.current=null;}
+        if(!await startTimer(id)){protectedSession.current=null;await releases?.release(id);session.current=null;}
       } else {
         await releases?.release(id);
         if (!live()) return;
         session.current = null;
-        if (!editOnly) setError("Focus didn’t start. Choose your apps again or use Timer only.");
+        if (!editOnly) setError("Choose at least one app to block before starting Focus.");
       }
     } catch (cause) {
+      protectedSession.current=null;
       try { await releases?.release(id); if (live()) session.current = null; }
       catch { if (live()) { setRecovery(true); setError(releaseError); } return; }
-      if (live()) setError(cause instanceof Error ? cause.message : "Couldn’t start app blocking. You can still use the timer.");
+      if (live()) setError(cause instanceof Error ? cause.message : "Couldn’t start app blocking. Choose your apps and try again.");
     } finally { if (live()) { requesting.current = false; setBusy(false); setStarting(false); } }
   }
 
@@ -165,6 +198,7 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
     const current = generation.current;
     const live = () => mounted.current && generation.current === current;
     try {
+      protectedSession.current=null;
       // An owned session uses a scoped release. Reset is reserved for an unknown/reloaded runtime.
       if (session.current) await releases?.release(session.current);
       else { await releases?.reset(() => iosWatchFocus.reset()); }
@@ -178,6 +212,7 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
 
   useEffect(()=>{
     if(active)return;
+    protectedSession.current=null;
     abandonReward();stopTimer();setSeconds(null);setReward(null);setPendingEnd(null);
     const ended=session.current;session.current=null;
     if(ended)void releases?.release(ended).catch(()=>{if(mounted.current){setRecovery(true);setError(releaseError);}});
@@ -190,18 +225,22 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
     if(pendingEnd)return;
     if(startTime.current===null){
       if(!validPosition||!activeRef.current)return;
-      if(useApps){await startWithApps();return;}
-      requesting.current=true;setBusy(true);setStarting(true);setError('');
-      try{await ready();await startTimer();}
-      catch(cause){if(mounted.current)setError(cause instanceof Error?cause.message:'Couldn’t start Focus. Please try again.');}
-      finally{requesting.current=false;if(mounted.current){setBusy(false);setStarting(false);}}
+      if(!canStart){setError('Focus requires app blocking in CineGeek for iPhone or iPad.');return;}
+      await startWithApps();
       return;
     }
     requesting.current=true;setBusy(true);const current=generation.current;
     try {
       const elapsed=Math.max(0,Math.floor(((await focusNow())-startTime.current)/1000));
+      const owned=session.current;
+      let protectedAtEnd=false;
+      try {
+        const state=owned && await iosWatchFocus?.getStatus({viewer});
+        protectedAtEnd=Boolean(owned && state && isProtected(state,owned) && !protectionLost.current);
+      } catch { /* No verified protection means no XP, but apps must still be released. */ }
       // Freeze eligibility at the explicit End tap, including an offline retry.
-      const result=rewardId.current?{id:rewardId.current,cancel:reward?.runtime_minutes==null||elapsed<reward.runtime_minutes*60}:null;
+      const result=rewardId.current?{id:rewardId.current,cancel:!protectedAtEnd||reward?.runtime_minutes==null||elapsed<reward.runtime_minutes*60}:null;
+      protectedSession.current=null;
       if(session.current){
         try{await releases?.release(session.current);}
         catch{if(mounted.current){setPendingEnd(result);setRecovery(true);setError(releaseError);}return;}
@@ -211,11 +250,11 @@ export function useWatchFocus(viewer: string, active: boolean, validPosition: bo
       if(!mounted.current||generation.current!==current)return;
       setError('');stopTimer(elapsed);
       if(result){setPendingEnd(result);await saveResult(result);}
+      if(!protectedAtEnd && mounted.current)setError('App blocking could not be confirmed. No XP earned.');
     }catch{if(mounted.current)setError('Couldn’t read the Focus timer. Tap End focus to retry.');}
     finally{requesting.current=false;if(mounted.current)setBusy(false);}
   }
 
-  return {seconds,running:startedAt!==null,protection,checking,busy,starting,error,recovery,useApps,reward,pendingEnd,retryResult,
-    toggleSession,restoreAccess,editApps:()=>void startWithApps(true),
-    timerOnly:()=>{setMode('timer');setError('');},useSavedApps:()=>{setMode('apps');setError('');}};
+  return {seconds,running:startedAt!==null,protection,checking,busy,starting,error,recovery,useApps,canStart,reward,pendingEnd,retryResult,
+    toggleSession,restoreAccess,editApps:()=>void startWithApps(true)};
 }

@@ -37,22 +37,22 @@ export function FocusRoom(props: FocusRoomProps) {
 function FocusRoomContent({ target, runtimeMinutes, title, episodeLabel, active, validPosition, chatting = false, setup, children, viewer }: FocusRoomProps & { viewer: string }) {
   const { look } = useGeekOutfit();
   const { value: roomStyle, choose, ready } = useViewerPreference("room", defaultRoomStyle, decodeRoomStyle);
-  const { seconds, running, protection, checking, busy, starting, error, recovery, useApps,
-    toggleSession, restoreAccess, editApps, timerOnly, useSavedApps, reward, pendingEnd, retryResult } = useWatchFocus(viewer, active, validPosition, target);
+  const { seconds, running, protection, checking, busy, starting, error, recovery, useApps, canStart,
+    toggleSession, restoreAccess, editApps, reward, pendingEnd, retryResult } = useWatchFocus(viewer, active, validPosition, target);
   const palette = roomStyles[roomStyle];
   if (!active) {
     const options = <div className="room-setup-options">
       <RoomStylePicker value={roomStyle} choose={choose} ready={ready} />
       <FocusProtection status={protection} running={running} busy={busy || checking || recovery} recovery={recovery} useApps={useApps}
-        editApps={editApps} timerOnly={timerOnly} useSavedApps={useSavedApps} />
+        editApps={editApps} />
       {error && <p role="alert" className="room-focus-error">{error}</p>}
       {recovery && <button type="button" className="focus-session-action" disabled={busy || checking}
         onClick={() => void restoreAccess()}>Restore app access</button>}
     </div>;
-    return setup ? setup(options, busy || checking) : options;
+    return setup ? setup(options, busy || checking || recovery || !useApps) : options;
   }
   const time = sessionTime(starting ? 0 : seconds ?? 0);
-  const canUseLamp = !busy && !checking && !recovery && !pendingEnd && (running || validPosition);
+  const canUseLamp = !busy && !checking && !recovery && !pendingEnd && (running || (validPosition && canStart));
   const toggleFromLamp = () => { if (canUseLamp) void toggleSession(); };
   const sessionReward = starting ? null : reward;
   const sessionRuntime = sessionReward ? sessionReward.runtime_minutes : runtimeMinutes;
@@ -60,15 +60,15 @@ function FocusRoomContent({ target, runtimeMinutes, title, episodeLabel, active,
   const rewardLabel = pendingEnd ? 'Saving your result…'
     : sessionReward?.awarded ? `+${sessionReward.awarded} XP earned`
     : sessionReward && sessionReward.status !== 'active' ? 'Session ended'
-    : running && sessionReward && !sessionReward.eligible ? 'Timer only'
-    : sessionRuntime ? `${sessionRuntime} XP${rewardReady ? ' ready' : ''}` : 'Timer only';
+    : running && sessionReward && !sessionReward.eligible ? 'No XP available'
+    : sessionRuntime ? `${sessionRuntime} XP${rewardReady ? ' ready' : ''}` : 'No XP available';
   const rewardCaption = pendingEnd ? 'Finishing up'
     : sessionReward?.awarded ? 'Time well spent.'
     : sessionReward && sessionReward.status !== 'active' ? 'No XP earned'
     : running && sessionReward && !sessionReward.eligible ? (sessionRuntime ? 'Reward already collected · 24h' : 'Runtime unavailable')
     : rewardReady ? 'End Focus to collect' : sessionRuntime ? `Complete ${sessionRuntime} min` : 'Runtime unavailable';
   const focusAction = <button type="button" className="focus-session-action" onClick={toggleSession} aria-busy={starting}
-    disabled={busy || checking || (!!pendingEnd&&!recovery) || (!recovery && !running && !validPosition)}>
+    disabled={busy || checking || (!!pendingEnd&&!recovery) || (!recovery && !running && (!validPosition || !canStart))}>
     {starting ? <LoaderCircle size={15} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
       : running ? <CircleStop size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
     {recovery ? "Restore app access" : starting ? "Starting…" : running ? "End focus" : seconds === null ? "Start focus" : "Start again"}
@@ -87,6 +87,7 @@ function FocusRoomContent({ target, runtimeMinutes, title, episodeLabel, active,
     </figure>
     <span role="timer" aria-live="off" aria-label={`Focus time: ${time}`} className="sr-only" />
     {error && <p role="alert" className="room-focus-error">{error}</p>}
+    {!checking && !canStart && !running && !recovery && <p className="room-focus-error" role="status">{protection?.locked ? 'Turn off Guided Access to enable app blocking.' : 'Use CineGeek on iPhone or iPad to block distractions and earn Focus XP.'}</p>}
     <div className="focus-reward-dock">
       <div className="room-dock-controls">
         <div className="focus-reward-summary">

@@ -51,11 +51,17 @@ function FocusPreview({ title }: { title?: OnboardingTitle }) {
 
 function RewardsPreview() {
   return <>
-    <div className="onboarding-reward-example">
-      <div className="onboarding-preview-heading"><span><Check size={15} /> Focus complete</span><small>EXAMPLE</small></div>
-      <div className="onboarding-reward-total" role="status"><Zap size={29} /><strong>+90 <span>XP</span></strong></div>
-      <p>A 90-minute movie. A little more to collect.</p>
-      <div className="onboarding-reward-track" aria-hidden="true"><span /></div>
+    <ol className="onboarding-reward-steps" aria-label="How to earn Focus XP">
+      <li><span className="onboarding-reward-step-icon"><Clapperboard size={18} /></span><div><h2>Choose your title</h2><p>Your movie or episode’s runtime sets the reward. One minute earns 1 XP.</p></div></li>
+      <li><span className="onboarding-reward-step-icon"><LockKeyhole size={18} /></span><div><h2>Stay focused</h2><p>Your timer keeps running through breaks, and your chosen apps stay blocked.</p></div></li>
+      <li><span className="onboarding-reward-step-icon"><Check size={18} /></span><div><h2>Collect your XP</h2><p>Reach the runtime, then end your session whenever you’re ready to claim.</p></div></li>
+    </ol>
+    <div className="onboarding-reward-example" role="group" aria-label="Focus reward examples">
+      <div className="onboarding-preview-heading"><span><Check size={15} /> Focus complete</span><small>EXAMPLES</small></div>
+      <div className="onboarding-reward-examples">
+        <div><p>45-minute episode</p><strong><Zap size={18} />+45 <span>XP</span></strong></div>
+        <div><p>120-minute movie</p><strong><Zap size={18} />+120 <span>XP</span></strong></div>
+      </div>
     </div>
     <div className="onboarding-collection-preview">
       <div className="onboarding-skin-reward"><div><GeekAvatar look="spider" still /></div><strong>Geek skins</strong><span>Make it your own</span></div>
@@ -179,13 +185,13 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
           <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Lights down.<br /><em>Distractions away.</em></h1>
           <p className="onboarding-intro">Settle into your Focus Room.<br />Your Geek keeps you company.</p>
           <FocusPreview title={titles[0]} />
-          <p className="onboarding-fine-print">Choose distracting apps to pause, or just use the timer.<br />Preview only · no apps are paused here.</p>
+          <p className="onboarding-fine-print">Choose distracting apps to block during Focus.<br />Preview only · no apps are paused here.</p>
         </>}
 
         {step === 3 && <>
           <p className="onboarding-eyebrow">Watch, earn and collect</p>
-          <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Time well spent.<br /><em>Rewards well earned.</em></h1>
-          <p className="onboarding-intro">Finish your Focus session. Earn XP.<br />Build a collection that feels like you.</p>
+          <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Watch. Focus.<br /><em>Earn.</em></h1>
+          <p className="onboarding-intro">Complete Focus sessions to earn XP and unlock rewards.</p>
           <RewardsPreview />
         </>}
 
@@ -197,8 +203,8 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
             <label className="onboarding-plan annual-plan" data-selected={plan === 'annual'}>
               <input type="radio" name="pro-plan" value="annual" checked={plan === 'annual'} onChange={() => setDraft(d => ({ ...d, plan: 'annual' }))} />
               <div className="onboarding-plan-body"><div className="onboarding-plan-name">Annual Pro <span className="onboarding-saving">ALL SKINS</span><span className="onboarding-radio">{plan === 'annual' && <Check size={14} strokeWidth={3} />}</span></div>
-                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.annualCents)}</strong><span> billed yearly</span></div>
-                <p className="onboarding-equivalent">Equivalent to {formatPlanPrice(PRO_PREVIEW.annualCents / 12)} / month</p>
+                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.annualCents / 12)}</strong><span> / month equivalent</span></div>
+                <p className="onboarding-billing">{formatPlanPrice(PRO_PREVIEW.annualCents)} billed yearly</p>
                 <p className="onboarding-plan-detail">Every Geek skin while subscribed</p>
               </div>
             </label>
@@ -219,7 +225,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         {step === 0 && <><button className="onboarding-primary" onClick={() => go(1)}>{titles.length ? `Continue with ${titles.length} ${titles.length === 1 ? 'pick' : 'picks'}` : 'Continue'}<ArrowRight size={19} /></button>{!titles.length && <button className="onboarding-subtle" onClick={() => go(1)}>I’ll add titles later</button>}</>}
         {step === 1 && <button className="onboarding-primary" onClick={() => go(2)}>Meet your Focus Room <ArrowRight size={19} /></button>}
         {step === 2 && <button className="onboarding-primary" onClick={() => go(3)}>See what you can earn <ArrowRight size={19} /></button>}
-        {step === 3 && <button className="onboarding-primary" onClick={() => go(4)}>Explore Pro <ArrowRight size={19} /></button>}
+        {step === 3 && <button className="onboarding-primary" onClick={() => go(4)}>Continue <ArrowRight size={19} /></button>}
         {step === 4 && <><button className="onboarding-primary" disabled={busy} onClick={() => setPlanDialog(true)}>Preview {plan === 'annual' ? 'Annual' : 'Monthly'} Pro <ArrowRight size={19} /></button><div className="onboarding-secondary-actions"><button className="onboarding-subtle free-option" disabled={busy} onClick={finish}>{busy ? 'Getting your Home ready…' : 'Continue with Free'}</button></div></>}
       </footer>
     </div>

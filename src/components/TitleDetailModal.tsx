@@ -291,7 +291,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                 : (seasonState === 'loading' || (selectedSeason && episodeState === 'loading')) && <p role="status" className="text-xs text-muted-foreground">Loading episode choices…</p>)}
 
               <div className="room-entry-reward">
-                <span className="room-entry-runtime"><Clock3 size={16} aria-hidden="true" />{maxRuntime ? `${maxRuntime} min` : 'Timer only'}</span>
+                <span className="room-entry-runtime"><Clock3 size={16} aria-hidden="true" />{maxRuntime ? `${maxRuntime} min` : 'Runtime unavailable'}</span>
                 {maxRuntime && <span className="room-entry-xp"><Zap size={15} aria-hidden="true" />{maxRuntime} XP</span>}
                 <FocusRewardInfo />
               </div>

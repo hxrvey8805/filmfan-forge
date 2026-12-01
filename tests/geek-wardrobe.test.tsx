@@ -8,6 +8,14 @@ import { FocusRoom } from '../src/components/FocusRoom';
 import { GeekWardrobe } from '../src/components/GeekWardrobe';
 import { GeekViewer } from '../src/hooks/use-geek-outfit';
 
+const focus = vi.hoisted(()=>({session:'',paused:0}));
+vi.mock('@/lib/watch-focus',()=>({watchFocusReady:Promise.resolve(true),iosWatchFocus:{
+ getStatus:async()=>({locked:false,selectiveAvailable:true,authorized:true,saved:2,...focus}),
+ startWithApps:async({session}:{session:string})=>{focus.session=session;focus.paused=2;return {started:true,paused:2,saved:2};},
+ finish:async({session}:{session:string})=>{if(focus.session===session){focus.session='';focus.paused=0;}},
+ reset:async()=>{},addListener:async()=>({remove:()=>{}})
+}}));
+
 const movie = { id: 17, type: 'movie' as const, title: 'Movie', posterPath: '' };
 const series = { ...movie, type: 'tv' as const, title: 'Series' };
 function wardrobe(viewer: string) {
@@ -77,6 +85,7 @@ it('keeps the room style with the viewer across titles and leaves the watching G
   localStorage.setItem('cinegeek.geek.v1.viewer-a', 'jedi');
   const view = render(room('viewer-a', 'First movie'));
   view.rerender(room('viewer-a', 'First movie', true));
+  await act(async()=>{});
   await act(async()=>{fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));});
   const geek = view.container.querySelector('.room-force-lift');
   expect(geek).toBeTruthy();
@@ -86,6 +95,7 @@ it('keeps the room style with the viewer across titles and leaves the watching G
   fireEvent.click(screen.getByRole('button', { name: 'Deep Navy' }));
   view.rerender(room('viewer-a', 'First movie', true));
   expect(screen.getByRole('button', { name: 'Start focus' })).toBeTruthy();
+  await act(async()=>{});
   await act(async()=>{fireEvent.click(screen.getByRole('button', { name: 'Start focus' }));});
   expect(screen.getByRole('button', { name: 'End focus' })).toBeTruthy();
   expect(view.container.querySelector('.room-force-lift')).toBeTruthy();

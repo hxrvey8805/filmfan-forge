@@ -52,13 +52,14 @@ it('walks through all five steps with visual demos and finishes Free without rew
   expect(screen.getByText('Lights down. Movie time.')).toBeTruthy();
   expect(document.querySelector('.onboarding-room')?.getAttribute('data-session')).toBe('active');
   fireEvent.click(screen.getByRole('button', { name: 'See what you can earn' }));
-  expect(screen.getByRole('status').textContent).toBe('+90 XP');
+  expect(screen.getByRole('group', { name: 'Focus reward examples' }).textContent).toMatch(/45-minute episode.*\+45 XP.*120-minute movie.*\+120 XP/);
+  expect(screen.getByText(/timer keeps running through breaks/)).toBeTruthy();
   expect(screen.getByText('Focus complete')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /completed session|Replay example/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'How Focus XP works' }));
   expect(screen.getByText(/video playback isn’t checked/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Close reward details' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Explore Pro' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue', exact: true }));
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('5');
   expect(state.invoke).not.toHaveBeenCalled(); expect(state.complete).not.toHaveBeenCalled();
   expect(Object.keys(localStorage)).toEqual([onboardingDraftKey('owner')]);
@@ -90,9 +91,9 @@ it('resumes the new final step and chosen plan without replaying previous steps'
 it('shows the featured annual price, lets the user compare, and never charges from the preview', () => {
   writeOnboardingDraft('owner', { step: 4, titles: [], plan: 'annual' }); open();
   expect((screen.getByRole('radio', { name: /Annual Pro/ }) as HTMLInputElement).checked).toBe(true);
-  expect(screen.getByText('USD 49.99')).toBeTruthy();
-  expect(screen.getByText('Equivalent to USD 4.17 / month')).toBeTruthy();
-  expect(screen.getByText('billed yearly')).toBeTruthy();
+  expect(screen.getByText('USD 49.99 billed yearly')).toBeTruthy();
+  expect(screen.getByText('USD 4.17')).toBeTruthy();
+  expect(screen.getByText('/ month equivalent')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: /Monthly Pro/ }));
   fireEvent.click(screen.getByRole('button', { name: /Preview Monthly Pro/ }));
   expect(screen.getByRole('dialog').textContent).toMatch(/No payment will be taken/);

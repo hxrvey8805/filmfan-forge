@@ -81,27 +81,33 @@
 .onboarding-preview-controls button { flex: none; }
 /* A small example of the progression loop; no account rewards are granted. */
 .onboarding-reward-example { border-radius: 22px; border: 1px solid #e8c16c30; background: radial-gradient(ellipse at 50% 50%, #ffc4000d, transparent 70%), #1b1c1e; overflow: hidden; text-align: center; }
-.onboarding-reward-total { display: flex; justify-content: center; align-items: center; gap: 10px; color: #ffda76; margin: 22px 0 7px; }
-.onboarding-reward-total strong { font-size: 50px; font-weight: 650; letter-spacing: -.04em; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.onboarding-reward-total strong span { font-size: 20px; letter-spacing: 0; }
-.onboarding-reward-example > p { font-size: 13px; line-height: 1.5; color: #c5c1b7; padding-inline: 18px; }
-.onboarding-reward-track { height: 4px; margin: 23px 26px 24px; border-radius: 10px; background: #ffffff10; overflow: hidden; }
-.onboarding-reward-track span { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--onboarding-mint); }
+.onboarding-reward-steps { display: grid; gap: 18px; margin: 0 0 22px; padding: 0; list-style: none; }
+.onboarding-reward-steps li { display: flex; gap: 13px; align-items: flex-start; }
+.onboarding-reward-step-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: var(--onboarding-mint); background: #a0dfd10b; border: 1px solid #a0dfd11c; }
+.onboarding-reward-steps h2 { font-size: 14px; font-weight: 650; line-height: 1.4; margin: 0 0 5px; }
+.onboarding-reward-steps p { font-size: 13px; line-height: 1.55; color: var(--onboarding-muted); margin: 0; text-wrap: pretty; }
+.onboarding-reward-examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 18px 0; }
+.onboarding-reward-examples > div { min-width: 0; }
+.onboarding-reward-examples > div + div { border-left: 1px solid #ffffff12; }
+.onboarding-reward-examples p { font-size: 12px; color: #c5c1b7; margin: 0 4px 8px; }
+.onboarding-reward-examples strong { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 29px; font-weight: 650; letter-spacing: -.03em; color: #ffda76; line-height: 1.2; }
+.onboarding-reward-examples strong span { font-size: 14px; letter-spacing: 0; }
+.onboarding-reward-examples svg { flex: none; }
 .onboarding-collection-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .onboarding-collection-preview > div { min-width: 0; border: 1px solid #ffffff12; border-radius: 18px; padding: 14px 8px; text-align: center; background: #191c20; }
 .onboarding-collection-preview strong { display: block; font-size: 12px; font-weight: 550; margin-top: 12px; }
 .onboarding-collection-preview > div > span { display: block; font-size: 10px; color: var(--onboarding-muted); margin-top: 6px; }
-.onboarding-skin-reward > div { height: 130px; display: grid; place-items: center; }
-.onboarding-skin-reward svg { width: min(100%, 143px); }
-.onboarding-mini-packs { height: 130px; position: relative; width: min(100%, 135px); margin: auto; }
-.onboarding-mini-packs .pack-envelope { position: absolute; width: 74px; height: 111px; top: 8px; left: 8px; border-radius: 8px; transform: rotate(-12deg); box-shadow: 0 6px 15px #0004; }
-.onboarding-mini-packs .pack-envelope + .pack-envelope { left: auto; right: 4px; top: 16px; transform: rotate(10deg); }
+.onboarding-skin-reward > div { height: 72px; display: grid; place-items: center; }
+.onboarding-skin-reward svg { width: min(100%, 79px); }
+.onboarding-mini-packs { height: 72px; position: relative; width: min(100%, 94px); margin: auto; }
+.onboarding-mini-packs .pack-envelope { position: absolute; width: 45px; height: 66px; top: 0; left: 9px; border-radius: 8px; transform: rotate(-12deg); box-shadow: 0 6px 15px #0004; }
+.onboarding-mini-packs .pack-envelope + .pack-envelope { left: auto; right: 8px; top: 5px; transform: rotate(10deg); }
 .onboarding-mini-packs .pack-envelope::after { display: none; }
 .onboarding-mini-packs .pack-envelope::before { inset: 5px; border-radius: 4px; }
-.onboarding-mini-packs .pack-edition { top: 14px; font-size: 6px; letter-spacing: .1em; }
-.onboarding-mini-packs img { width: 50px; transform: translateY(5px); }
+.onboarding-mini-packs .pack-edition { top: 9px; font-size: 4px; letter-spacing: .1em; }
+.onboarding-mini-packs img { width: 32px; transform: translateY(3px); }
 .onboarding-reward-footnote { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--onboarding-mint); margin-top: 15px; }
-/* Familiar plan cards, with the total annual charge kept prominent. */
+/* Monthly-equivalent presentation requested for the next design preview. */
 .onboarding[data-step="4"] .onboarding-page > :is(h1, .onboarding-eyebrow, .onboarding-intro) { text-align: center; }
 .onboarding[data-step="4"] h1 { font-size: 30px; margin-block: 14px 16px; }
 .onboarding-pro-art { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 auto; }
@@ -122,9 +128,9 @@
 [data-selected="true"] .onboarding-radio { background: var(--onboarding-gold); border-color: var(--onboarding-gold); color: #171a1e; }
 .onboarding-saving { font-size: 9px; letter-spacing: .04em; color: #ebcc80; background: #ffc4000f; padding: 5px 7px; border-radius: 7px; font-weight: 600; }
 .onboarding-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; line-height: 1.3; margin-top: 12px; }
-.onboarding-price strong { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
+.onboarding-price strong { font-size: 28px; font-weight: 650; letter-spacing: -.025em; }
 .onboarding-price > span { font-size: 13px; color: #d6d6cf; }
-.onboarding-equivalent { font-size: 14px; color: #d6d6cf; line-height: 1.5; margin: 4px 0 0; }
+.onboarding-billing { font-size: 13px; color: #d6d6cf; line-height: 1.5; margin: 5px 0 0; }
 .onboarding-plan-detail { font-size: 12px; line-height: 1.5; margin-top: 10px; padding-top: 10px; border-top: 1px solid #ffffff0c; color: var(--onboarding-muted); }
 .onboarding-plan-note { text-align: center; font-size: 12px; line-height: 1.55; color: var(--onboarding-muted); margin: 14px auto 4px; max-width: 340px; text-wrap: pretty; }
 .onboarding-plan-dialog { width: min(calc(100% - 32px), 390px); max-height: calc(100dvh - 48px); overflow-y: auto; border-radius: 22px; }

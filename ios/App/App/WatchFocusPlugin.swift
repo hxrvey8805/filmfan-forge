@@ -25,7 +25,7 @@ private struct FocusAppPicker: View {
         NavigationView {
             FamilyActivityPicker(
                 headerText: "Choose individual apps to pause. Leave CineGeek and your video player available.",
-                footerText: editing ? "Clear your choices for timer only." : "Remembered on this iPhone. End focus to unpause; if you force-quit CineGeek, reopen it.",
+                footerText: editing ? "Choose at least one distracting app before starting Focus." : "Remembered on this iPhone. End focus to unpause; if you force-quit CineGeek, reopen it.",
                 selection: $selection
             )
             .navigationTitle("Apps to pause")
@@ -177,7 +177,7 @@ final class WatchFocusPlugin: CAPPlugin, CAPBridgedPlugin {
             let editing = call.getBool("editOnly") == true
             // Selection and permission belong to viewing setup. Never open a picker mid-scene.
             if !editing, !authorized || savedApps(viewer)?.isEmpty != false {
-                call.reject("Go back to viewing setup to choose your apps again, or use Timer only."); return
+                call.reject("Go back to viewing setup to choose at least one app to block."); return
             }
             owner = session
             pending = call
@@ -187,7 +187,7 @@ final class WatchFocusPlugin: CAPPlugin, CAPBridgedPlugin {
                 catch {
                     guard pending === call else { return }
                     pending = nil; clearSession()
-                    call.reject("Screen Time access wasn’t granted. You can still use the timer."); return
+                    call.reject("Screen Time access is needed to block distractions during Focus."); return
                 }
             }
             guard pending === call else { return }

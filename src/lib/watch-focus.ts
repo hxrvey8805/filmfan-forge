@@ -5,7 +5,7 @@ export interface FocusStatus {
   selectiveAvailable: boolean;
   paused: number;
   session: string;
-  saved?: number; // -1 = never configured; zero = timer only
+  saved?: number; // -1 = never configured; zero = no apps selected
   authorized?: boolean;
   releaseIssue?: string;
 }
