@@ -112,6 +112,8 @@ it("retries a temporary failure once, then waits for a manual retry or connectio
   render(<HomeLists viewer="test" shelves={source([film])} onOpen={() => {}} />);
   tap("Christmas");
   await act(async () => requests[0].resolve(new Response("busy", { status: 503 })));
+  expect(screen.getByText("Couldn’t finish checking your titles.")).toBeTruthy();
+  expect(screen.queryByText("No confirmed matches yet.")).toBeNull();
   await act(async () => vi.advanceTimersByTimeAsync(3000));
   expect(requests).toHaveLength(2);
   await act(async () => requests[1].resolve(new Response("busy", { status: 503 })));
@@ -121,4 +123,24 @@ it("retries a temporary failure once, then waits for a manual retry or connectio
   await act(async () => window.dispatchEvent(new Event("online")));
   expect(requests).toHaveLength(3);
   await finish(2); expect(present(film)).toBeTruthy();
+});
+
+it("waits for catalogue rate-limit recovery, including across focus events, before its single automatic retry", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  const film = title("Rate-limited film");
+  render(<HomeLists viewer="test" shelves={source([film])} onOpen={() => {}} />);
+  tap("Christmas");
+  expect(screen.queryByText("No confirmed matches yet.")).toBeNull();
+  await act(async () => requests[0].resolve(new Response("busy", { status: 429, headers: { "Retry-After": "120" } })));
+  expect(screen.getByText("Couldn’t finish checking your titles.")).toBeTruthy();
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  await act(async () => window.dispatchEvent(new Event("online")));
+  expect(requests).toHaveLength(1);
+  await act(async () => vi.advanceTimersByTimeAsync(116999));
+  expect(requests).toHaveLength(1);
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(requests).toHaveLength(2);
+  await finish(1); expect(present(film)).toBeTruthy();
+  expect(screen.queryByText("Couldn’t finish checking your titles.")).toBeNull();
 });

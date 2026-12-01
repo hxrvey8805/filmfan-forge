@@ -18,8 +18,12 @@ export function catalogueChoices(data: unknown): CatalogueChoice[] {
       : /\blanguage\b/i.test(description) ? ["language"]
       : /\b(?:genre|subgenre|type of .*film|animation style)\b/i.test(description) ? ["genre"] : ["topic"];
     return [{ id: row.id, label: row.label.slice(0,100), description: description.slice(0,220), roles }];
-  }).slice(0, 6);
+  // Broad name searches also return books and unrelated people. Keep a film
+  // series/franchise visible before truncating, but still ask the user to choose.
+  }).sort((a, b) => Number(isScreenSeries(b.description)) - Number(isScreenSeries(a.description))).slice(0, 6);
 }
+
+const isScreenSeries = (description: string) => /\b(?:(?:film|movie) series|(?:film|movie|media) franchise)\b/i.test(description);
 
 export async function findListCategories(request: ListLookup, signal: AbortSignal): Promise<CatalogueChoice[]> {
   if (!request.term.trim() || request.term.length > 70) return [];

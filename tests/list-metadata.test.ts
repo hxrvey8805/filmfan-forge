@@ -20,7 +20,7 @@ it("collects genre ancestors, people and duration units in distinct media namesp
   expect(facts.get("movie:2")?.genres).toEqual([]);
 });
 it("keeps failed batches unknown, retries and never calls a paid AI",async()=>{
-  const fetch=vi.fn().mockResolvedValueOnce(new Response("limit",{status:429})).mockResolvedValueOnce(Response.json({results:{bindings:[{id:{value:"777"},field:{value:"genre"},value:{value:"anime"}}]}}));
+  const fetch=vi.fn().mockResolvedValueOnce(new Response("unavailable",{status:503})).mockResolvedValueOnce(Response.json({results:{bindings:[{id:{value:"777"},field:{value:"genre"},value:{value:"anime"}}]}}));
   vi.stubGlobal("fetch",fetch);
   const titles=[{id:777,type:"tv" as const,title:"Example",posterPath:""}];
   const signal=new AbortController().signal;

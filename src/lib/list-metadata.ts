@@ -7,6 +7,7 @@ type Job = { promise: Promise<void>; promote: () => void };
 const pending = new Map<string, Job>();
 const queue: { run: () => void; priority: Priority }[] = [];
 let running = 0;
+let retryAfter = 0;
 // Bound catalogue traffic across open lists and background checks together.
 function schedule(work: () => Promise<void>, priority: Priority): Job {
   let entry: typeof queue[number];
@@ -37,13 +38,17 @@ export function cachedListMetadata(titles: LibraryTitle[], requested: MetadataFi
   }
   return facts;
 }
-export type ListMetadataResult = { facts: Map<string, TitleFacts>; failed: boolean };
+export type ListMetadataResult = { facts: Map<string, TitleFacts>; failed: boolean; retryAt?: number };
 interface Cell { value: string }
 type Binding = Partial<Record<"id" | "field" | "value" | "entity" | "amount" | "unit" | "date" | "precision", Cell>>;
 const paths: Record<FactField, string> = {
   director: "wdt:P57", actor: "wdt:P161", country: "wdt:P495", language: "wdt:P364", studio: "wdt:P272",
   // Anime can be a class, not a genre. Follow subclasses for narrow categories as well.
-  genre: "(wdt:P136|wdt:P31)/wdt:P279*", topic: "(wdt:P921|wdt:P136)/wdt:P279*",
+  genre: "(wdt:P136|wdt:P31)/wdt:P279*",
+  // A named story can be recorded as a series, franchise or character instead
+  // of a main subject. Read explicit relationships, never infer them from cast.
+  // Characters are direct: a series' entire cast need not appear in each film.
+  topic: "((wdt:P921|wdt:P136)/wdt:P279*|wdt:P179+|wdt:P179*/wdt:P8345|wdt:P674)",
 };
 const fieldKeys = { director: "directors", genre: "genres", actor: "actors", country: "countries", language: "languages", studio: "studios", topic: "topics" } as const;
 export function metadataQuery(type: LibraryTitle["type"], ids: number[], fields: MetadataField[]) {
@@ -100,13 +105,25 @@ export function factsFromBindings(type: LibraryTitle["type"], ids: number[], row
 async function loadBatch(type: LibraryTitle["type"], ids: number[], fields: MetadataField[]) {
   const query = metadataQuery(type, ids, fields);
   if (!query) return;
+  if (retryAfter > Date.now()) throw Error("Catalogue is temporarily unavailable");
+  retryAfter = 0;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 18000);
   try {
     const response = await fetch("https://query.wikidata.org/sparql?" + new URLSearchParams({ query, format: "json" }), {
       signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
     });
-    if (!response.ok) throw Error("Could not load title details");
+    if (!response.ok) {
+      if (response.status === 429 || response.status === 503) {
+        const header = response.headers.get("Retry-After");
+        const seconds = header && /^\d+$/.test(header.trim()) ? Number(header) : null;
+        const until = seconds !== null ? Date.now() + seconds * 1000 : header ? Date.parse(header) : NaN;
+        // Honour service backoff across every list, including queued checks.
+        const fallback = response.status === 429 ? Date.now() + 60_000 : 0;
+        retryAfter = Math.max(retryAfter, Number.isFinite(until) ? until : fallback);
+      }
+      throw Error("Could not load title details");
+    }
     const rows = (await response.json()).results?.bindings;
     if (!Array.isArray(rows)) throw Error("Invalid title details");
     const result = factsFromBindings(type, ids, rows);
@@ -151,7 +168,7 @@ export async function listMetadata(titles: LibraryTitle[], signal: AbortSignal, 
   const fields = fieldSet(requested);
   const suffix = ":" + fields.join(",");
   let failed = false;
-  const snapshot = () => ({ facts: cachedListMetadata(titles, fields), failed });
+  const snapshot = (): ListMetadataResult => ({ facts: cachedListMetadata(titles, fields), failed, ...(failed && retryAfter > Date.now() ? { retryAt: retryAfter } : {}) });
   if (signal.aborted) throw new DOMException("List closed", "AbortError");
   onProgress?.(snapshot());
   if (!fields.length) return snapshot();
@@ -160,6 +177,7 @@ export async function listMetadata(titles: LibraryTitle[], signal: AbortSignal, 
     const ids = [...new Set(titles.filter(t => t.type === type && Number.isSafeInteger(t.id) && t.id > 0 && (cache.get(titleKey(t) + suffix)?.until ?? 0) <= Date.now()).map(t => t.id))];
     for (let i = 0; i < ids.length; i += 20) batches.push({ type, ids: ids.slice(i, i + 20) });
   }
+  if (batches.length && retryAfter > Date.now()) { failed = true; return snapshot(); }
   let next = 0;
   async function worker() {
     while (next < batches.length) {

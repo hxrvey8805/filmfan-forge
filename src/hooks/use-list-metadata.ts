@@ -22,7 +22,7 @@ export function useListMetadata(titles: LibraryTitle[], fields: MetadataField[],
     const candidates = [...query.titles].sort((a, b) => Number(previous.current.has(titleKey(a))) - Number(previous.current.has(titleKey(b))));
     previous.current = new Set(query.titles.map(titleKey));
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let busy = false, failed = false;
+    let busy = false, failed = false, retryAt = 0;
     const publish = (value: ListMetadataResult, pending: boolean) => {
       if (!controller.signal.aborted) setState({ key, ...value, pending });
     };
@@ -34,15 +34,16 @@ export function useListMetadata(titles: LibraryTitle[], fields: MetadataField[],
       try {
         const value = await listMetadata(candidates, controller.signal, query.fields, progress => publish(progress, true));
         failed = value.failed;
+        retryAt = value.retryAt ?? 0;
         publish(value, false);
       } catch {
         failed = true;
         publish({ facts: cachedListMetadata(candidates, query.fields), failed: true }, false);
       } finally { busy = false; }
       // One bounded retry for a transient failure; no AI calls or polling loop.
-      if (failed && automaticRetry && !controller.signal.aborted) timer = setTimeout(() => void run(false), 3000);
+      if (failed && automaticRetry && !controller.signal.aborted) timer = setTimeout(() => void run(false), Math.max(3000, retryAt - Date.now()));
     }
-    const resume = () => { if (failed && document.visibilityState === "visible") void run(false); };
+    const resume = () => { if (failed && Date.now() >= retryAt && document.visibilityState === "visible") void run(false); };
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
     void run(true);

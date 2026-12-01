@@ -51,11 +51,11 @@ function SmartShelf({ list, sources, allTitles, onOpen, viewer, onTitleActions }
     <p className="list-source-caption">From: {from}</p>
     {dateSensitive && <p className="text-xs text-muted-foreground">Upcoming first releases · updates as dates change.</p>}
     {missing.size > 0 && <p className="text-xs text-muted-foreground">A source list was removed. You can choose another in Edit rule.</p>}
-    {matches.length ? <PosterRow title={list.name} items={order.titles} onPosterClick={onOpen} onReorder={order.reorder} onMoveRequest={onTitleActions ? (title,anchor) => onTitleActions(list.id,title,anchor) : undefined} /> : result.pending && unknown > 0 ? null :
+    {matches.length ? <PosterRow title={list.name} items={order.titles} onPosterClick={onOpen} onReorder={order.reorder} onMoveRequest={onTitleActions ? (title,anchor) => onTitleActions(list.id,title,anchor) : undefined} /> : (result.pending || result.failed) && unknown > 0 ? null :
       <p className="text-sm text-muted-foreground">{unknown ? "No confirmed matches yet." : list.sources === undefined ?
         "No matches in your library yet. Matching titles appear here when you save them." :
         "No matches in the selected lists yet."}</p>}
-    {result.pending && unknown > 0 ? <p role="status" className="text-xs text-muted-foreground">{matches.length ? "Checking new matches…" : "Checking your saved titles…"}</p> : unknown > 0 && <p role="status" className="text-xs text-muted-foreground">{unknown} {unknown === 1 ? "title is" : "titles are"} missing verified details.{result.failed && <button className="ml-2 py-2 text-primary" onClick={result.retry}>Try again</button>}</p>}
+    {result.pending && unknown > 0 ? <p role="status" className="text-xs text-muted-foreground">{matches.length ? "Checking new matches…" : "Checking your saved titles…"}</p> : unknown > 0 && <p role="status" className="text-xs text-muted-foreground">{result.failed ? "Couldn’t finish checking your titles." : `${unknown} ${unknown === 1 ? "title is" : "titles are"} missing verified details.`}{result.failed && <button className="ml-2 py-2 text-primary" onClick={result.retry}>Try again</button>}</p>}
   </>;
 }
 
