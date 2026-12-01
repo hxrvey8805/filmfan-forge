@@ -1,6 +1,6 @@
 # Onboarding feedback — 1 December 2026
 
-Staged after TestFlight 1.0 (47); not uploaded or deployed. Real purchases remain disabled.
+Released to CineGeek Owner Testing as TestFlight 1.0 (48) on 1 December 2026. See `testflight-build48-2026-12-01.md` for release validation. Real purchases remain disabled.
 
 The five-step tour now uses cinematic-companion wording throughout. Classic, Pulp and Spider-Geek are selectable, labelled previews. The selected preview persists in the account-scoped onboarding draft and appears in the Focus demo and paywall. Completing onboarding still saves only title picks and completion metadata: preview selection never equips or grants a premium skin.
 
