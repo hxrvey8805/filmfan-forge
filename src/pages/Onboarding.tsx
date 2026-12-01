@@ -173,7 +173,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
             </figcaption>
           </figure>
           <div className="onboarding-premium-previews" aria-label="Premium skin previews">
-            <figure><GeekAvatar look="jedi" still /><figcaption>Jedi Geek</figcaption></figure>
+            <figure><GeekAvatar look="pulp" still /><figcaption>Pulp Geek</figcaption></figure>
             <figure><GeekAvatar look="spider" still /><figcaption>Spider-Geek</figcaption></figure>
             <p><LockKeyhole size={13} /> Premium preview · unlock with Pro</p>
           </div>
