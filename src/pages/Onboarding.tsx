@@ -9,9 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useViewerSession } from '@/hooks/use-viewer-session';
 import { supabase } from '@/integrations/supabase/client';
 import { completeOnboarding } from '@/lib/onboarding-service';
-import { needsOnboarding, ONBOARDING_PICKS, ONBOARDING_STEPS,
+import { needsOnboarding, ONBOARDING_GEEKS, ONBOARDING_PICKS, ONBOARDING_STEPS, annualSavingPercent,
   onboardingDraftKey, onboardingSearchResults, formatPlanPrice, PRO_PREVIEW, readOnboardingDraft, titleIdentity,
-  writeOnboardingDraft, type OnboardingDraft, type OnboardingTitle } from '@/lib/onboarding';
+  writeOnboardingDraft, type OnboardingDraft, type OnboardingTitle, type OnboardingGeek } from '@/lib/onboarding';
 import './onboarding.css';
 import '@/components/focus-room.css';
 import '@/components/collectibles.css';
@@ -26,7 +26,7 @@ function Poster({ title }: { title: OnboardingTitle }) {
 
 // A visual rehearsal only: no Focus hook, app-blocking permission, reward RPC
 // or saved outfit is involved in either onboarding demonstration.
-function FocusPreview({ title }: { title?: OnboardingTitle }) {
+function FocusPreview({ title, look }: { title?: OnboardingTitle; look: OnboardingGeek }) {
   const [running, setRunning] = useState(false);
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -36,9 +36,9 @@ function FocusPreview({ title }: { title?: OnboardingTitle }) {
   }, [running]);
   const time = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
   return <div className="onboarding-focus-preview">
-    <div className="onboarding-preview-heading"><span><Clapperboard size={15} />{title?.title ?? 'Your next movie night'}</span><small>PREVIEW</small></div>
+    <div className="onboarding-preview-heading"><span><Clapperboard size={15} />{title?.title ?? 'Your next watch'}</span><small>PREVIEW</small></div>
     <div className="focus-room onboarding-room" data-session={running ? 'active' : 'idle'}>
-      <FocusRoomScene look="classic" running={running} styleName="Original" time={time} />
+      <FocusRoomScene look={look} running={running} styleName={ONBOARDING_GEEKS.find(geek => geek.look === look)!.name} time={time} />
     </div>
     <div className="onboarding-preview-controls">
       <p role="status">{running ? 'Lights down. Movie time.' : 'Your seat is ready.'}</p>
@@ -52,9 +52,9 @@ function FocusPreview({ title }: { title?: OnboardingTitle }) {
 function RewardsPreview() {
   return <>
     <ol className="onboarding-reward-steps" aria-label="How to earn Focus XP">
-      <li><span className="onboarding-reward-step-icon"><Clapperboard size={18} /></span><div><h2>Choose your title</h2><p>Your movie or episode’s runtime sets the reward. One minute earns 1 XP.</p></div></li>
-      <li><span className="onboarding-reward-step-icon"><LockKeyhole size={18} /></span><div><h2>Stay focused</h2><p>Your timer keeps running through breaks, and your chosen apps stay blocked.</p></div></li>
-      <li><span className="onboarding-reward-step-icon"><Check size={18} /></span><div><h2>Collect your XP</h2><p>Reach the runtime, then end your session whenever you’re ready to claim.</p></div></li>
+      <li><span className="onboarding-reward-step-icon"><Clapperboard size={18} /></span><div><h2>Choose your title</h2><p>Earn 1 XP per minute of your movie or episode’s official runtime.</p></div></li>
+      <li><span className="onboarding-reward-step-icon"><LockKeyhole size={18} /></span><div><h2>Stay focused</h2><p>Your timer keeps running and distracting apps stay blocked, even during breaks.</p></div></li>
+      <li><span className="onboarding-reward-step-icon"><Check size={18} /></span><div><h2>Collect your XP</h2><p>Reach the runtime, then finish whenever you’re ready to claim your fixed reward.</p></div></li>
     </ol>
     <div className="onboarding-reward-example" role="group" aria-label="Focus reward examples">
       <div className="onboarding-preview-heading"><span><Check size={15} /> Focus complete</span><small>EXAMPLES</small></div>
@@ -63,15 +63,15 @@ function RewardsPreview() {
         <div><p>120-minute movie</p><strong><Zap size={18} />+120 <span>XP</span></strong></div>
       </div>
     </div>
+    <p className="onboarding-arcade-intro"><Gamepad2 size={17} />Play the Arcade to earn even more rewards.</p>
     <div className="onboarding-collection-preview">
-      <div className="onboarding-skin-reward"><div><GeekAvatar look="spider" still /></div><strong>Geek skins</strong><span>Make it your own</span></div>
+      <div className="onboarding-skin-reward"><div><GeekAvatar look="spider" still /></div><strong>Geek skins <span className="onboarding-pro-tag">Pro</span></strong></div>
       <div className="onboarding-pack-reward">
         <div className="onboarding-mini-packs" aria-hidden="true"><div className="pack-envelope"><span className="pack-edition">DIRECTORS</span><img src="/cinegeek-glasses.svg" alt="" /></div><div className="pack-envelope"><span className="pack-edition">ACTORS</span><img src="/cinegeek-glasses.svg" alt="" /></div></div>
-        <strong>Actor & director packs</strong><span>Build your dream cast</span>
+        <strong>Actor & director packs</strong>
       </div>
     </div>
     <div className="onboarding-reward-footnote"><span>Focus XP is included with Free.</span><FocusRewardInfo /></div>
-    <p className="onboarding-fine-print">Monthly Pro unlocks random skins with XP. Annual Pro includes every skin while subscribed.</p>
   </>;
 }
 
@@ -88,7 +88,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
   const [error, setError] = useState('');
   const submitting = useRef(false), alive = useRef(true);
   const heading = useRef<HTMLHeadingElement>(null);
-  const { step, titles, plan } = draft;
+  const { step, titles, plan, previewGeek = 'classic' } = draft;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { writeOnboardingDraft(owner, draft); }, [owner, draft]);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, [step]);
@@ -148,7 +148,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         {step === 0 && <>
           <p className="onboarding-eyebrow">Level up your love of cinema.</p>
           <h1 ref={heading} tabIndex={-1} id="onboarding-heading">What are<br /><em>you watching?</em></h1>
-          <p className="onboarding-intro">Pick up to three films or shows.<br />Your next movie night starts here.</p>
+          <p className="onboarding-intro">Pick up to three films or shows.<br />Your cinematic journey starts here.</p>
           <label className="onboarding-search"><Search size={18} /><input aria-label="Search movies and TV shows" placeholder="Find a film or TV show" value={query} onChange={e => setQuery(e.target.value)} /><button aria-label="Clear search" hidden={!query} onClick={() => setQuery('')}><X size={16} /></button></label>
           <div className="onboarding-picks-label"><span>{query.trim().length >= 2 ? 'Search results' : 'A few familiar faces'}</span><b>{titles.length} / 3 selected</b></div>
           {titles.length > 0 && <div className="onboarding-selected" aria-label="Your selected titles">{titles.map(t => <button key={titleIdentity(t)} aria-label={`Remove ${t.title}`} onClick={() => toggle(t)}>{t.title}<X size={12} /></button>)}</div>}
@@ -163,29 +163,30 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         </>}
 
         {step === 1 && <>
-          <p className="onboarding-eyebrow">Meet your movie-night companion</p>
-          <figure className="onboarding-classic-geek">
-            <div className="onboarding-geek-stage"><GeekAvatar look="classic" /></div>
+          <p className="onboarding-eyebrow">Meet your cinematic companion</p>
+          <figure className="onboarding-chosen-geek">
+            <div className="onboarding-geek-stage"><GeekAvatar look={previewGeek} /></div>
             <figcaption>
               <h1 ref={heading} tabIndex={-1} id="onboarding-heading">A little Geek.<br /><em>A lot of personality.</em></h1>
-              <p className="onboarding-intro">Your classic Geek is ready for movie night.</p>
-              <span><Check size={13} /> Included with Free</span>
+              <p className="onboarding-intro">Which Geek is joining you?</p>
             </figcaption>
           </figure>
-          <div className="onboarding-premium-previews" aria-label="Premium skin previews">
-            <figure><GeekAvatar look="pulp" still /><figcaption>Pulp Geek</figcaption></figure>
-            <figure><GeekAvatar look="spider" still /><figcaption>Spider-Geek</figcaption></figure>
-            <p><LockKeyhole size={13} /> Premium preview · unlock with Pro</p>
-          </div>
-          <p className="onboarding-fine-print">Monthly: unlock random skins with XP.<br />Annual: every skin while subscribed.</p>
+          <fieldset className="onboarding-geek-previews"><legend className="sr-only">Choose a Geek to preview</legend>
+            {ONBOARDING_GEEKS.map(geek => <label key={geek.look} data-selected={previewGeek === geek.look}>
+              <input type="radio" name="geek-preview" value={geek.look} checked={previewGeek === geek.look} onChange={() => setDraft(d => ({ ...d, previewGeek: geek.look }))} />
+              <GeekAvatar look={geek.look} still /><strong>{geek.name}</strong><span>{geek.label}</span>
+              <span className="onboarding-geek-check" aria-hidden="true">{previewGeek === geek.look && <Check size={12} strokeWidth={3} />}</span>
+            </label>)}
+          </fieldset>
+          <p className="onboarding-preview-disclosure" role="status">{previewGeek === 'classic' ? <><Check size={13} />Your Classic Geek is included for free.</> : <><LockKeyhole size={13} />Premium preview · unlock with Pro</>}</p>
         </>}
 
         {step === 2 && <>
           <p className="onboarding-eyebrow">Watch with your Geek</p>
           <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Lights down.<br /><em>Distractions away.</em></h1>
-          <p className="onboarding-intro">Settle into your Focus Room.<br />Your Geek keeps you company.</p>
-          <FocusPreview title={titles[0]} />
-          <p className="onboarding-fine-print">Choose distracting apps to block during Focus.<br />Preview only · no apps are paused here.</p>
+          <p className="onboarding-intro">Block distracting apps and enjoy your favourite films and shows with your Geek.</p>
+          <FocusPreview title={titles[0]} look={previewGeek} />
+          <p className="onboarding-fine-print">Less scrolling. More watching.<br />Preview only · no apps are blocked here.</p>
         </>}
 
         {step === 3 && <>
@@ -196,26 +197,27 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         </>}
 
         {step === 4 && <>
-          <div className="onboarding-pro-art" aria-hidden="true"><div className="onboarding-geek-stage"><GeekAvatar look="classic" /></div><span className="onboarding-pro-pill">CINEGEEK <b>PRO</b></span></div>
-          <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Make movie night<br /><em>your own.</em></h1>
-          <div className="onboarding-pro-benefits"><span><Sparkles /> Geek skins</span><span><Check /> Smart Lists</span><span><Gamepad2 /> Unlimited games</span></div>
+          <div className="onboarding-pro-art" aria-hidden="true"><div className="onboarding-geek-stage"><GeekAvatar look={previewGeek} /></div><span className="onboarding-pro-pill">CINEGEEK <b>PRO</b></span></div>
+          <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Level up your<br /><em>love of cinema.</em></h1>
+          <ul className="onboarding-pro-benefits"><li><Sparkles /> Unlock exclusive Geek skins</li><li><Check /> Create Smart Lists</li><li><Gamepad2 /> Unlimited Arcade games</li></ul>
           <fieldset className="onboarding-plans"><legend className="sr-only">Choose a Pro plan</legend>
             <label className="onboarding-plan annual-plan" data-selected={plan === 'annual'}>
               <input type="radio" name="pro-plan" value="annual" checked={plan === 'annual'} onChange={() => setDraft(d => ({ ...d, plan: 'annual' }))} />
-              <div className="onboarding-plan-body"><div className="onboarding-plan-name">Annual Pro <span className="onboarding-saving">ALL SKINS</span><span className="onboarding-radio">{plan === 'annual' && <Check size={14} strokeWidth={3} />}</span></div>
-                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.annualCents / 12)}</strong><span> / month equivalent</span></div>
-                <p className="onboarding-billing">{formatPlanPrice(PRO_PREVIEW.annualCents)} billed yearly</p>
-                <p className="onboarding-plan-detail">Every Geek skin while subscribed</p>
+              <div className="onboarding-plan-body"><div className="onboarding-plan-name">Annual Pro <span className="onboarding-saving">Save {annualSavingPercent}%</span><span className="onboarding-radio">{plan === 'annual' && <Check size={14} strokeWidth={3} />}</span></div>
+                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.annualCents)}</strong><span> / year</span></div>
+                <p className="onboarding-billing">Equivalent to {formatPlanPrice(PRO_PREVIEW.annualCents / 12)} / month</p>
+                <p className="onboarding-plan-detail">Every Geek skin unlocked while subscribed</p>
               </div>
             </label>
             <label className="onboarding-plan monthly-plan" data-selected={plan === 'monthly'}>
               <input type="radio" name="pro-plan" value="monthly" checked={plan === 'monthly'} onChange={() => setDraft(d => ({ ...d, plan: 'monthly' }))} />
               <div className="onboarding-plan-body"><div className="onboarding-plan-name">Monthly Pro <span className="onboarding-radio">{plan === 'monthly' && <Check size={14} strokeWidth={3} />}</span></div>
-                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.monthlyCents)}</strong><span> billed monthly</span></div>
+                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.monthlyCents)}</strong><span> / month</span></div>
                 <p className="onboarding-plan-detail">Unlock random skins with XP</p>
               </div>
             </label>
           </fieldset>
+          <p className="onboarding-free-benefits"><Check size={14} />Free includes tracking, Focus XP and one Arcade game a day.</p>
           <p className="onboarding-plan-note">Prices shown in USD. Apple confirms your local price before purchase.</p>
         </>}
       </section>

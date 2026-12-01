@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({ viewer: { id: 'owner', user_metadata: {} as Re
 vi.mock('@/hooks/use-viewer-session', () => ({ useViewerSession: () => state.viewer }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: state.invoke } } }));
 vi.mock('@/lib/onboarding-service', () => ({ completeOnboarding: state.complete }));
-vi.mock('@/components/GeekAvatar', () => ({ GeekAvatar: ({ look }: { look: string }) => <span data-outfit={look} aria-label="Geek mascot" /> }));
+vi.mock('@/components/GeekAvatar', () => ({ GeekAvatar: ({ look }: { look: string }) => <span data-outfit={look} aria-hidden="true" /> }));
 function open(path = '/onboarding') {
   return render(<MemoryRouter initialEntries={[path]}><NewAccountGate><Routes>
     <Route path="/onboarding" element={<Onboarding />} />
@@ -27,16 +27,15 @@ it('routes new sign-ins to onboarding while existing accounts keep their Home', 
   cleanup(); state.viewer.user_metadata = {}; open('/dashboard');
   expect(screen.getByText('Watching library')).toBeTruthy();
 });
-it('keeps three picks on back navigation and previews two premium skins without selecting them', () => {
+it('keeps three picks on back navigation and offers three explicitly labelled Geek previews', () => {
   open();
   for (const t of ONBOARDING_PICKS.slice(0, 4)) fireEvent.click(screen.getByRole('button', { name: `Select ${t.title}` }));
   expect(screen.getByRole('status').textContent).toMatch(/Three is a great start/);
   fireEvent.click(screen.getByRole('button', { name: /Continue with 3 picks/ }));
-  expect(screen.getByText('Premium preview · unlock with Pro')).toBeTruthy();
-  expect(screen.getByText('Included with Free')).toBeTruthy();
-  const previews = document.querySelector('.onboarding-premium-previews')!;
-  expect(previews.querySelectorAll('figure')).toHaveLength(2);
-  expect(previews.querySelectorAll('button, input')).toHaveLength(0);
+  expect(screen.getByText('Your Classic Geek is included for free.')).toBeTruthy();
+  expect(screen.getAllByRole('radio')).toHaveLength(3);
+  expect(screen.getByRole('radio', { name: 'Pulp Geek Pro preview' })).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Spider-Geek Pro preview' })).toBeTruthy();
   expect(state.invoke).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Previous step' }));
   expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(3);
@@ -53,7 +52,7 @@ it('walks through all five steps with visual demos and finishes Free without rew
   expect(document.querySelector('.onboarding-room')?.getAttribute('data-session')).toBe('active');
   fireEvent.click(screen.getByRole('button', { name: 'See what you can earn' }));
   expect(screen.getByRole('group', { name: 'Focus reward examples' }).textContent).toMatch(/45-minute episode.*\+45 XP.*120-minute movie.*\+120 XP/);
-  expect(screen.getByText(/timer keeps running through breaks/)).toBeTruthy();
+  expect(screen.getByText(/distracting apps stay blocked, even during breaks/)).toBeTruthy();
   expect(screen.getByText('Focus complete')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /completed session|Replay example/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'How Focus XP works' }));
@@ -91,9 +90,9 @@ it('resumes the new final step and chosen plan without replaying previous steps'
 it('shows the featured annual price, lets the user compare, and never charges from the preview', () => {
   writeOnboardingDraft('owner', { step: 4, titles: [], plan: 'annual' }); open();
   expect((screen.getByRole('radio', { name: /Annual Pro/ }) as HTMLInputElement).checked).toBe(true);
-  expect(screen.getByText('USD 49.99 billed yearly')).toBeTruthy();
-  expect(screen.getByText('USD 4.17')).toBeTruthy();
-  expect(screen.getByText('/ month equivalent')).toBeTruthy();
+  expect(document.querySelector('.annual-plan .onboarding-price strong')?.textContent).toMatch(/USD\s49.99/);
+  expect(screen.getByText('Equivalent to USD 4.17 / month')).toBeTruthy();
+  expect(screen.getByText('Save 30%')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: /Monthly Pro/ }));
   fireEvent.click(screen.getByRole('button', { name: /Preview Monthly Pro/ }));
   expect(screen.getByRole('dialog').textContent).toMatch(/No payment will be taken/);
@@ -119,4 +118,27 @@ it('ignores stale catalogue responses when the search changes', async () => {
   expect(await screen.findByRole('button', { name: 'Select Gladiator' })).toBeTruthy();
   resolveOld({ data: { results: [ONBOARDING_PICKS[1]] }, error: null });
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Select The Batman' })).toBeNull());
+});
+
+it.each(['pulp', 'spider'] as const)('carries the %s preview through the tour and resume, but does not equip or grant it', async look => {
+  writeOnboardingDraft('owner', {step: 1, titles: [], plan: 'monthly'}); open();
+  fireEvent.click(screen.getByRole('radio', {name: look === 'pulp' ? 'Pulp Geek Pro preview' : 'Spider-Geek Pro preview'}));
+  expect(screen.getByText('Premium preview · unlock with Pro')).toBeTruthy();
+  expect(document.querySelector('.onboarding-chosen-geek [data-outfit]')?.getAttribute('data-outfit')).toBe(look);
+  cleanup(); open();
+  expect(readOnboardingDraft('owner').previewGeek).toBe(look);
+  fireEvent.click(screen.getByRole('button', {name: 'Meet your Focus Room'}));
+  expect(document.querySelector('.onboarding-room [data-outfit]')?.getAttribute('data-outfit')).toBe(look);
+  fireEvent.click(screen.getByRole('button', {name: 'See what you can earn'}));
+  expect(screen.getByText('Play the Arcade to earn even more rewards.')).toBeTruthy();
+  expect(screen.getByText(/claim your fixed reward/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', {name: 'Continue', exact: true}));
+  expect(document.querySelector('.onboarding-pro-art [data-outfit]')?.getAttribute('data-outfit')).toBe(look);
+  expect((screen.getByRole('radio', {name: /Monthly Pro/}) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getByText(/Free includes tracking, Focus XP/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', {name: 'Continue with Free'}));
+  await screen.findByText('Watching library');
+  expect(state.complete).toHaveBeenCalledExactlyOnceWith('owner', []);
+  expect(state.invoke).not.toHaveBeenCalled();
+  expect(Object.keys(localStorage)).toEqual([]);
 });
