@@ -52,8 +52,9 @@ it('walks through all five steps with visual demos and finishes Free without rew
   expect(screen.getByText('Lights down. Movie time.')).toBeTruthy();
   expect(document.querySelector('.onboarding-room')?.getAttribute('data-session')).toBe('active');
   fireEvent.click(screen.getByRole('button', { name: 'See what you can earn' }));
-  fireEvent.click(screen.getByRole('button', { name: 'See a completed session' }));
   expect(screen.getByRole('status').textContent).toBe('+90 XP');
+  expect(screen.getByText('Focus complete')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /completed session|Replay example/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'How Focus XP works' }));
   expect(screen.getByText(/video playback isn’t checked/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Close reward details' }));
@@ -90,7 +91,8 @@ it('shows the featured annual price, lets the user compare, and never charges fr
   writeOnboardingDraft('owner', { step: 4, titles: [], plan: 'annual' }); open();
   expect((screen.getByRole('radio', { name: /Annual Pro/ }) as HTMLInputElement).checked).toBe(true);
   expect(screen.getByText('USD 49.99')).toBeTruthy();
-  expect(screen.getByText('USD 4.17 / month equivalent · billed yearly')).toBeTruthy();
+  expect(screen.getByText('Equivalent to USD 4.17 / month')).toBeTruthy();
+  expect(screen.getByText('billed yearly')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: /Monthly Pro/ }));
   fireEvent.click(screen.getByRole('button', { name: /Preview Monthly Pro/ }));
   expect(screen.getByRole('dialog').textContent).toMatch(/No payment will be taken/);

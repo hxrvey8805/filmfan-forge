@@ -24,6 +24,8 @@
 .onboarding-primary:disabled { opacity: .6; }
 .onboarding-subtle { display: block; min-height: 44px; width: 100%; font-size: 13px; color: var(--onboarding-muted); margin-top: 6px; }
 .free-option { color: var(--onboarding-text); }
+.onboarding-secondary-actions { display: flex; align-items: center; gap: 12px; }
+.onboarding-secondary-actions .onboarding-subtle { flex: 1; min-width: 0; width: auto; }
 .onboarding button:focus-visible, .onboarding a:focus-visible, .onboarding input:focus-visible, .onboarding-plan:has(input:focus-visible) { outline: 2px solid var(--onboarding-mint); outline-offset: 4px; }
 .onboarding-fine-print { margin: 15px auto 0; max-width: 350px; font-size: 12px; line-height: 1.6; color: var(--onboarding-muted); text-align: center; text-wrap: pretty; }
 .onboarding-search { display: flex; align-items: center; gap: 10px; padding: 0 12px; min-height: 49px; background: hsl(213 18% 15%); border: 1px solid hsl(0 0% 100% / .12); border-radius: 14px; color: var(--onboarding-muted); }
@@ -51,14 +53,17 @@
 .onboarding-poster-fallback { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; text-align: center; color: var(--onboarding-mint); font-size: 12px; }
 
 /* The same Geek sprites and quiet gallery treatment as the wardrobe. */
-.onboarding-classic-geek { position: relative; margin: 0 0 22px; padding: 4px 10px 14px; text-align: center; }
-.onboarding-classic-geek::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, #64cec118, transparent 65%); pointer-events: none; }
-.onboarding-classic-geek > svg { width: min(200px, 51vw); margin: 0 auto; }
-.onboarding-classic-geek figcaption { display: flex; flex-direction: column; align-items: center; gap: 7px; }
-.onboarding-classic-geek strong { font-size: 14px; font-weight: 600; }
-.onboarding-classic-geek figcaption span { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--onboarding-mint); }
+.onboarding[data-step="1"] .onboarding-eyebrow { text-align: center; }
+.onboarding-classic-geek { margin: 0 0 24px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.onboarding-geek-stage { width: 100%; display: flex; justify-content: center; align-items: center; flex: none; }
+.onboarding-classic-geek .onboarding-geek-stage { padding: 4px 0 12px; background: radial-gradient(ellipse, #64cec118, transparent 65%); }
+.onboarding-classic-geek .geek-avatar { width: min(188px, 50vw); flex: none; }
+.onboarding-classic-geek figcaption { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.onboarding-classic-geek h1 { font-size: clamp(28px, 8vw, 34px); margin: 4px 0 12px; }
+.onboarding-classic-geek .onboarding-intro { margin-bottom: 10px; }
+.onboarding-classic-geek figcaption > span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--onboarding-mint); }
 .onboarding-premium-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #ffffff12; border-radius: 22px; background: linear-gradient(145deg, #222328, #181a1e); overflow: hidden; }
-.onboarding-premium-previews figure { margin: 0; padding: 16px 10px 12px; text-align: center; }
+.onboarding-premium-previews figure { margin: 0; padding: 16px 10px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; }
 .onboarding-premium-previews figure + figure { border-left: 1px solid #ffffff09; }
 .onboarding-premium-previews svg.geek-avatar { width: min(100%, 135px); margin: auto; }
 .onboarding-premium-previews figcaption { font-size: 12px; color: #d5d6da; margin-top: 5px; }
@@ -72,18 +77,16 @@
 .onboarding-room { gap: 0; }
 .onboarding-preview-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid #ffffff0c; }
 .onboarding-preview-controls p { font-size: 11px; color: #d7cebe; }
-.onboarding-preview-controls button, .onboarding-demo-action { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; font-size: 12px; font-weight: 550; border-radius: 12px; padding: 8px 12px; background: #ffd47715; color: #ffdc87; }
+.onboarding-preview-controls button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; font-size: 12px; font-weight: 550; border-radius: 12px; padding: 8px 12px; background: #ffd47715; color: #ffdc87; }
 .onboarding-preview-controls button { flex: none; }
 /* A small example of the progression loop; no account rewards are granted. */
 .onboarding-reward-example { border-radius: 22px; border: 1px solid #e8c16c30; background: radial-gradient(ellipse at 50% 50%, #ffc4000d, transparent 70%), #1b1c1e; overflow: hidden; text-align: center; }
 .onboarding-reward-total { display: flex; justify-content: center; align-items: center; gap: 10px; color: #ffda76; margin: 22px 0 7px; }
 .onboarding-reward-total strong { font-size: 50px; font-weight: 650; letter-spacing: -.04em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .onboarding-reward-total strong span { font-size: 20px; letter-spacing: 0; }
-.onboarding-reward-example > p { font-size: 12px; color: #c5c1b7; }
-.onboarding-reward-track { height: 4px; margin: 23px 26px 12px; border-radius: 10px; background: #ffffff10; overflow: hidden; }
-.onboarding-reward-track span { display: block; width: 8%; height: 100%; border-radius: inherit; background: #e8c77a; transition: width .65s ease; }
-.onboarding-reward-example[data-complete="true"] .onboarding-reward-track span { width: 100%; }
-.onboarding-demo-action { margin: 0 auto 10px; background: transparent; }
+.onboarding-reward-example > p { font-size: 13px; line-height: 1.5; color: #c5c1b7; padding-inline: 18px; }
+.onboarding-reward-track { height: 4px; margin: 23px 26px 24px; border-radius: 10px; background: #ffffff10; overflow: hidden; }
+.onboarding-reward-track span { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--onboarding-mint); }
 .onboarding-collection-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 .onboarding-collection-preview > div { min-width: 0; border: 1px solid #ffffff12; border-radius: 18px; padding: 14px 8px; text-align: center; background: #191c20; }
 .onboarding-collection-preview strong { display: block; font-size: 12px; font-weight: 550; margin-top: 12px; }
@@ -100,31 +103,30 @@
 .onboarding-reward-footnote { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: var(--onboarding-mint); margin-top: 15px; }
 /* Familiar plan cards, with the total annual charge kept prominent. */
 .onboarding[data-step="4"] .onboarding-page > :is(h1, .onboarding-eyebrow, .onboarding-intro) { text-align: center; }
-.onboarding[data-step="4"] h1 { font-size: 32px; }
-.onboarding[data-step="4"] .onboarding-intro { margin-bottom: 15px; }
-.onboarding-pro-art { position: relative; height: 122px; display: grid; place-items: center; isolation: isolate; margin: 0 0 20px; }
-.onboarding-pro-art::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse, #ffc4000d, transparent 64%); }
-.onboarding-pro-art > svg { width: 142px; }
-.onboarding-pro-pill { position: absolute; bottom: -6px; display: flex; align-items: center; gap: 6px; background: #1c1e21; border: 1px solid #cba44c60; padding: 5px 7px 5px 10px; border-radius: 20px; font-size: 9px; letter-spacing: .12em; white-space: nowrap; }
-.onboarding-pro-pill b { color: var(--onboarding-gold); font-size: 9px; }
-.onboarding-pro-benefits { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; font-size: 11px; margin: 0 auto 20px; }
+.onboarding[data-step="4"] h1 { font-size: 30px; margin-block: 14px 16px; }
+.onboarding-pro-art { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 auto; }
+.onboarding-pro-art .onboarding-geek-stage { background: radial-gradient(ellipse, #ffc4000d, transparent 64%); }
+.onboarding-pro-art .geek-avatar { width: 104px; flex: none; }
+.onboarding-pro-pill { display: flex; align-items: center; gap: 7px; color: #d8d9dd; font-size: 10px; font-weight: 650; letter-spacing: .16em; white-space: nowrap; }
+.onboarding-pro-pill b { color: var(--onboarding-gold); border: 1px solid #cba44c60; background: #ffc4000a; padding: 4px 6px; border-radius: 6px; font-size: 10px; letter-spacing: .08em; }
+.onboarding-pro-benefits { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 12px; font-size: 12px; margin: 0 auto 16px; color: #d4d8de; }
 .onboarding-pro-benefits > span { display: flex; align-items: center; gap: 5px; }
 .onboarding-pro-benefits svg { width: 13px; height: 13px; color: var(--onboarding-mint); }
 .onboarding-plans { min-width: 0; display: grid; gap: 12px; }
 .onboarding-plan { display: block; position: relative; border: 1px solid #ffffff1c; border-radius: 18px; cursor: pointer; background: #1b1d20; }
 .onboarding-plan input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .onboarding-plan[data-selected="true"] { border-color: #e4bf59; box-shadow: 0 0 0 1px #e4bf5940; background: linear-gradient(125deg, #ffc4000c, #1b1d20); }
-.onboarding-plan-body { padding: 16px; }
-.onboarding-plan-name { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; }
+.onboarding-plan-body { padding: 16px 18px; }
+.onboarding-plan-name { display: flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 600; }
 .onboarding-radio { width: 21px; height: 21px; flex: none; display: grid; place-items: center; margin-left: auto; border: 1px solid #ffffff40; border-radius: 50%; }
 [data-selected="true"] .onboarding-radio { background: var(--onboarding-gold); border-color: var(--onboarding-gold); color: #171a1e; }
-.onboarding-saving { font-size: 9px; color: #ebcc80; background: #ffc4000f; padding: 5px 7px; border-radius: 7px; font-weight: 600; }
-.onboarding-price { line-height: 1.2; margin-top: 13px; }
-.onboarding-price strong { font-size: 29px; font-weight: 650; letter-spacing: -.04em; }
-.onboarding-price > span { font-size: 12px; color: var(--onboarding-muted); }
-.onboarding-equivalent { font-size: 11px; color: var(--onboarding-muted); line-height: 1.5; margin: 7px 0 0; }
-.onboarding-plan-detail { font-size: 12px; margin-top: 12px; color: #d6d6cf; }
-.onboarding-plan-note { text-align: center; font-size: 11px; line-height: 1.65; color: var(--onboarding-muted); margin: 14px 0 0; text-wrap: pretty; }
+.onboarding-saving { font-size: 9px; letter-spacing: .04em; color: #ebcc80; background: #ffc4000f; padding: 5px 7px; border-radius: 7px; font-weight: 600; }
+.onboarding-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; line-height: 1.3; margin-top: 12px; }
+.onboarding-price strong { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
+.onboarding-price > span { font-size: 13px; color: #d6d6cf; }
+.onboarding-equivalent { font-size: 14px; color: #d6d6cf; line-height: 1.5; margin: 4px 0 0; }
+.onboarding-plan-detail { font-size: 12px; line-height: 1.5; margin-top: 10px; padding-top: 10px; border-top: 1px solid #ffffff0c; color: var(--onboarding-muted); }
+.onboarding-plan-note { text-align: center; font-size: 12px; line-height: 1.55; color: var(--onboarding-muted); margin: 14px auto 4px; max-width: 340px; text-wrap: pretty; }
 .onboarding-plan-dialog { width: min(calc(100% - 32px), 390px); max-height: calc(100dvh - 48px); overflow-y: auto; border-radius: 22px; }
 .onboarding-plan-dialog > p { font-size: 13px; line-height: 1.6; color: #b4b9c2; }
 .onboarding-plan-dialog .onboarding-primary { background: #ffc400; }
@@ -139,7 +141,7 @@
   .onboarding-collection-preview { gap: 8px; }
 }
 @media (max-height: 740px) {
-  .onboarding-classic-geek > svg { width: 150px; }
+  .onboarding-classic-geek .geek-avatar { width: 140px; }
   .onboarding-classic-geek { margin-bottom: 16px; }
   .onboarding-premium-previews svg.geek-avatar { width: 110px; }
 }
@@ -148,7 +150,8 @@
   .onboarding-top { margin-top: 14px; margin-bottom: 26px; }
   .onboarding-page h1 { font-size: 42px; }
   .onboarding[data-step="4"] h1 { font-size: 38px; }
-  .onboarding-classic-geek > svg { width: 240px; }
+  .onboarding-classic-geek .geek-avatar { width: 220px; }
+  .onboarding-classic-geek h1 { font-size: 36px; }
   .onboarding-premium-previews svg.geek-avatar { width: 150px; }
 }
 @media (prefers-reduced-motion: reduce) {

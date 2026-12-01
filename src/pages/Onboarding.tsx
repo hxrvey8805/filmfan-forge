@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useViewerSession } from '@/hooks/use-viewer-session';
 import { supabase } from '@/integrations/supabase/client';
 import { completeOnboarding } from '@/lib/onboarding-service';
-import { annualSavingPercent, needsOnboarding, ONBOARDING_PICKS, ONBOARDING_STEPS,
+import { needsOnboarding, ONBOARDING_PICKS, ONBOARDING_STEPS,
   onboardingDraftKey, onboardingSearchResults, formatPlanPrice, PRO_PREVIEW, readOnboardingDraft, titleIdentity,
   writeOnboardingDraft, type OnboardingDraft, type OnboardingTitle } from '@/lib/onboarding';
 import './onboarding.css';
@@ -50,16 +50,12 @@ function FocusPreview({ title }: { title?: OnboardingTitle }) {
 }
 
 function RewardsPreview() {
-  const [complete, setComplete] = useState(false);
   return <>
-    <div className="onboarding-reward-example" data-complete={complete}>
-      <div className="onboarding-preview-heading"><span>One movie night</span><small>EXAMPLE</small></div>
-      <div className="onboarding-reward-total" role="status"><Zap size={29} /><strong>{complete ? '+90' : '90'} <span>XP</span></strong></div>
-      <p>{complete ? 'End Focus. Collect your XP.' : '90 minutes of Focus. 90 XP to collect.'}</p>
+    <div className="onboarding-reward-example">
+      <div className="onboarding-preview-heading"><span><Check size={15} /> Focus complete</span><small>EXAMPLE</small></div>
+      <div className="onboarding-reward-total" role="status"><Zap size={29} /><strong>+90 <span>XP</span></strong></div>
+      <p>A 90-minute movie. A little more to collect.</p>
       <div className="onboarding-reward-track" aria-hidden="true"><span /></div>
-      <button type="button" className="onboarding-demo-action" onClick={() => setComplete(!complete)}>
-        {complete ? <RotateCcw size={14} /> : <Play size={14} />}{complete ? 'Replay example' : 'See a completed session'}
-      </button>
     </div>
     <div className="onboarding-collection-preview">
       <div className="onboarding-skin-reward"><div><GeekAvatar look="spider" still /></div><strong>Geek skins</strong><span>Make it your own</span></div>
@@ -162,11 +158,13 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
 
         {step === 1 && <>
           <p className="onboarding-eyebrow">Meet your movie-night companion</p>
-          <h1 ref={heading} tabIndex={-1} id="onboarding-heading">A little Geek.<br /><em>A lot of personality.</em></h1>
-          <p className="onboarding-intro">Your classic Geek is ready to join you.<br />More looks await with Pro.</p>
           <figure className="onboarding-classic-geek">
-            <GeekAvatar look="classic" />
-            <figcaption><strong>Your classic Geek</strong><span><Check size={13} /> Included with Free</span></figcaption>
+            <div className="onboarding-geek-stage"><GeekAvatar look="classic" /></div>
+            <figcaption>
+              <h1 ref={heading} tabIndex={-1} id="onboarding-heading">A little Geek.<br /><em>A lot of personality.</em></h1>
+              <p className="onboarding-intro">Your classic Geek is ready for movie night.</p>
+              <span><Check size={13} /> Included with Free</span>
+            </figcaption>
           </figure>
           <div className="onboarding-premium-previews" aria-label="Premium skin previews">
             <figure><GeekAvatar look="jedi" still /><figcaption>Jedi Geek</figcaption></figure>
@@ -187,35 +185,32 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         {step === 3 && <>
           <p className="onboarding-eyebrow">Watch, earn and collect</p>
           <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Time well spent.<br /><em>Rewards well earned.</em></h1>
-          <p className="onboarding-intro">Complete Focus sessions to earn XP.<br />Play the arcade for more ways to collect.</p>
+          <p className="onboarding-intro">Finish your Focus session. Earn XP.<br />Build a collection that feels like you.</p>
           <RewardsPreview />
         </>}
 
         {step === 4 && <>
-          <div className="onboarding-pro-art" aria-hidden="true"><GeekAvatar look="classic" /><span className="onboarding-pro-pill">CINEGEEK <b>PRO</b></span></div>
-          <p className="onboarding-eyebrow">Unlock your Geek</p>
+          <div className="onboarding-pro-art" aria-hidden="true"><div className="onboarding-geek-stage"><GeekAvatar look="classic" /></div><span className="onboarding-pro-pill">CINEGEEK <b>PRO</b></span></div>
           <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Make movie night<br /><em>your own.</em></h1>
-          <p className="onboarding-intro">More personality. More ways to play.</p>
           <div className="onboarding-pro-benefits"><span><Sparkles /> Geek skins</span><span><Check /> Smart Lists</span><span><Gamepad2 /> Unlimited games</span></div>
           <fieldset className="onboarding-plans"><legend className="sr-only">Choose a Pro plan</legend>
             <label className="onboarding-plan annual-plan" data-selected={plan === 'annual'}>
               <input type="radio" name="pro-plan" value="annual" checked={plan === 'annual'} onChange={() => setDraft(d => ({ ...d, plan: 'annual' }))} />
-              <div className="onboarding-plan-body"><div className="onboarding-plan-name">Annual Pro <span className="onboarding-saving">SAVE ≈{annualSavingPercent}%</span><span className="onboarding-radio">{plan === 'annual' && <Check size={14} strokeWidth={3} />}</span></div>
-                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.annualCents)}</strong><span> / year</span></div>
-                <p className="onboarding-equivalent">{formatPlanPrice(PRO_PREVIEW.annualCents / 12)} / month equivalent · billed yearly</p>
+              <div className="onboarding-plan-body"><div className="onboarding-plan-name">Annual Pro <span className="onboarding-saving">ALL SKINS</span><span className="onboarding-radio">{plan === 'annual' && <Check size={14} strokeWidth={3} />}</span></div>
+                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.annualCents)}</strong><span> billed yearly</span></div>
+                <p className="onboarding-equivalent">Equivalent to {formatPlanPrice(PRO_PREVIEW.annualCents / 12)} / month</p>
                 <p className="onboarding-plan-detail">Every Geek skin while subscribed</p>
               </div>
             </label>
             <label className="onboarding-plan monthly-plan" data-selected={plan === 'monthly'}>
               <input type="radio" name="pro-plan" value="monthly" checked={plan === 'monthly'} onChange={() => setDraft(d => ({ ...d, plan: 'monthly' }))} />
               <div className="onboarding-plan-body"><div className="onboarding-plan-name">Monthly Pro <span className="onboarding-radio">{plan === 'monthly' && <Check size={14} strokeWidth={3} />}</span></div>
-                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.monthlyCents)}</strong><span> / month</span></div>
+                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.monthlyCents)}</strong><span> billed monthly</span></div>
                 <p className="onboarding-plan-detail">Unlock random skins with XP</p>
               </div>
             </label>
           </fieldset>
-          <p className="onboarding-plan-note">US base prices · billed yearly or monthly.<br />Annual saving compared with 12 monthly payments.<br />Apple will show your local price before purchase.</p>
-          <p className="onboarding-plan-note">Your classic Geek, tracking and Focus XP are included with Free.</p>
+          <p className="onboarding-plan-note">Prices shown in USD. Apple confirms your local price before purchase.</p>
         </>}
       </section>
 
@@ -225,7 +220,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         {step === 1 && <button className="onboarding-primary" onClick={() => go(2)}>Meet your Focus Room <ArrowRight size={19} /></button>}
         {step === 2 && <button className="onboarding-primary" onClick={() => go(3)}>See what you can earn <ArrowRight size={19} /></button>}
         {step === 3 && <button className="onboarding-primary" onClick={() => go(4)}>Explore Pro <ArrowRight size={19} /></button>}
-        {step === 4 && <><button className="onboarding-primary" disabled={busy} onClick={() => setPlanDialog(true)}>Preview {plan === 'annual' ? 'Annual' : 'Monthly'} Pro <ArrowRight size={19} /></button><button className="onboarding-subtle free-option" disabled={busy} onClick={finish}>{busy ? 'Getting your Home ready…' : 'Continue with Free'}</button></>}
+        {step === 4 && <><button className="onboarding-primary" disabled={busy} onClick={() => setPlanDialog(true)}>Preview {plan === 'annual' ? 'Annual' : 'Monthly'} Pro <ArrowRight size={19} /></button><div className="onboarding-secondary-actions"><button className="onboarding-subtle free-option" disabled={busy} onClick={finish}>{busy ? 'Getting your Home ready…' : 'Continue with Free'}</button></div></>}
       </footer>
     </div>
     <Dialog open={planDialog} onOpenChange={setPlanDialog}><DialogContent className="onboarding-plan-dialog"><DialogHeader><DialogTitle>Your {plan === 'annual' ? 'Annual' : 'Monthly'} Pro preview</DialogTitle><DialogDescription>Purchases aren’t enabled yet. No payment will be taken and no subscription will start.</DialogDescription></DialogHeader><p>{plan === 'annual' ? `${formatPlanPrice(PRO_PREVIEW.annualCents)} billed each year (${formatPlanPrice(PRO_PREVIEW.annualCents / 12)} per month equivalent).` : `${formatPlanPrice(PRO_PREVIEW.monthlyCents)} billed each month.`} The proposed plan renews automatically until cancelled. There is no free trial.</p><button className="onboarding-primary" onClick={() => setPlanDialog(false)}>Back to plans</button></DialogContent></Dialog>
