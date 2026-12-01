@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Onboarding from '../src/pages/Onboarding';
 import { NewAccountGate } from '../src/components/NewAccountGate';
-import { ONBOARDING_KEY, ONBOARDING_PICKS, writeOnboardingDraft } from '../src/lib/onboarding';
+import { ONBOARDING_KEY, ONBOARDING_PICKS, onboardingDraftKey, readOnboardingDraft, writeOnboardingDraft } from '../src/lib/onboarding';
 const state = vi.hoisted(() => ({ viewer: { id: 'owner', user_metadata: {} as Record<string, unknown> }, invoke: vi.fn(), complete: vi.fn() }));
 vi.mock('@/hooks/use-viewer-session', () => ({ useViewerSession: () => state.viewer }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: state.invoke } } }));
 vi.mock('@/lib/onboarding-service', () => ({ completeOnboarding: state.complete }));
-vi.mock('@/components/GeekAvatar', () => ({ GeekAvatar: () => <span aria-label="Geek mascot" /> }));
+vi.mock('@/components/GeekAvatar', () => ({ GeekAvatar: ({ look }: { look: string }) => <span data-outfit={look} aria-label="Geek mascot" /> }));
 function open(path = '/onboarding') {
   return render(<MemoryRouter initialEntries={[path]}><NewAccountGate><Routes>
     <Route path="/onboarding" element={<Onboarding />} />
@@ -21,35 +21,83 @@ beforeEach(() => {
   state.viewer = { id: 'owner', user_metadata: { [ONBOARDING_KEY]: 0 } };
   state.complete.mockImplementation(async () => { state.viewer.user_metadata = { [ONBOARDING_KEY]: 1 }; });
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 it('routes new sign-ins to onboarding while existing accounts keep their Home', () => {
-  open('/dashboard'); expect(screen.getByRole('heading', { name: /Your next watch/ })).toBeTruthy();
+  open('/dashboard'); expect(screen.getByRole('heading', { name: /What are you watching/ })).toBeTruthy();
   cleanup(); state.viewer.user_metadata = {}; open('/dashboard');
   expect(screen.getByText('Watching library')).toBeTruthy();
 });
-it('keeps three picks on back navigation and explains the sample without any AI call', () => {
-  open(); fireEvent.click(screen.getByRole('button', { name: /Let’s make it yours/ }));
+it('keeps three picks on back navigation and previews two premium skins without selecting them', () => {
+  open();
   for (const t of ONBOARDING_PICKS.slice(0, 4)) fireEvent.click(screen.getByRole('button', { name: `Select ${t.title}` }));
   expect(screen.getByRole('status').textContent).toMatch(/Three is a great start/);
   fireEvent.click(screen.getByRole('button', { name: /Continue with 3 picks/ }));
-  expect(screen.getByText(/90-minute movie earns 90 XP/)).toBeTruthy();
-  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByText('Premium preview · unlock with Pro')).toBeTruthy();
+  expect(screen.getByText('Included with Free')).toBeTruthy();
+  const previews = document.querySelector('.onboarding-premium-previews')!;
+  expect(previews.querySelectorAll('figure')).toHaveLength(2);
+  expect(previews.querySelectorAll('button, input')).toHaveLength(0);
   expect(state.invoke).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Previous step' }));
   expect(screen.getAllByRole('button', { pressed: true })).toHaveLength(3);
 });
+it('walks through all five steps with visual demos and finishes Free without reward or billing calls', async () => {
+  open();
+  expect(screen.getByRole('progressbar').getAttribute('aria-valuemax')).toBe('5');
+  fireEvent.click(screen.getByRole('button', { name: 'Select The Batman' }));
+  fireEvent.click(screen.getByRole('button', { name: /Continue with 1 pick/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Meet your Focus Room' }));
+  expect(screen.getByText('The Batman')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Try Focus' }));
+  expect(screen.getByText('Lights down. Movie time.')).toBeTruthy();
+  expect(document.querySelector('.onboarding-room')?.getAttribute('data-session')).toBe('active');
+  fireEvent.click(screen.getByRole('button', { name: 'See what you can earn' }));
+  fireEvent.click(screen.getByRole('button', { name: 'See a completed session' }));
+  expect(screen.getByRole('status').textContent).toBe('+90 XP');
+  fireEvent.click(screen.getByRole('button', { name: 'How Focus XP works' }));
+  expect(screen.getByText(/video playback isn’t checked/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Close reward details' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Explore Pro' }));
+  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('5');
+  expect(state.invoke).not.toHaveBeenCalled(); expect(state.complete).not.toHaveBeenCalled();
+  expect(Object.keys(localStorage)).toEqual([onboardingDraftKey('owner')]);
+  fireEvent.click(screen.getByRole('button', { name: 'Continue with Free' }));
+  expect(await screen.findByText('Watching library')).toBeTruthy();
+  expect(state.complete).toHaveBeenCalledExactlyOnceWith('owner', [ONBOARDING_PICKS[1]]);
+  expect(localStorage.getItem(onboardingDraftKey('owner'))).toBeNull();
+});
+it('runs and resets only the local Focus preview timer, and cleans it up when leaving', () => {
+  vi.useFakeTimers();
+  writeOnboardingDraft('owner', { step: 2, titles: [], plan: 'annual' }); open();
+  fireEvent.click(screen.getByRole('button', { name: 'Try Focus' }));
+  act(() => { vi.advanceTimersByTime(3000); });
+  expect(screen.getByText('00:03')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Reset preview' }));
+  expect(screen.getByText('00:00')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Try Focus' }));
+  fireEvent.click(screen.getByRole('button', { name: 'See what you can earn' }));
+  act(() => { vi.advanceTimersByTime(3000); });
+  fireEvent.click(screen.getByRole('button', { name: 'Previous step' }));
+  expect(screen.getByText('00:00')).toBeTruthy();
+  expect(state.invoke).not.toHaveBeenCalled();
+});
+it('resumes the new final step and chosen plan without replaying previous steps', () => {
+  writeOnboardingDraft('owner', { step: 4, titles: [ONBOARDING_PICKS[2]], plan: 'monthly' }); open();
+  expect((screen.getByRole('radio', { name: /Monthly Pro/ }) as HTMLInputElement).checked).toBe(true);
+  expect(readOnboardingDraft('owner')).toMatchObject({ step: 4, titles: [ONBOARDING_PICKS[2]], plan: 'monthly' });
+});
 it('shows the featured annual price, lets the user compare, and never charges from the preview', () => {
-  writeOnboardingDraft('owner', { step: 3, titles: [], plan: 'annual' }); open();
+  writeOnboardingDraft('owner', { step: 4, titles: [], plan: 'annual' }); open();
   expect((screen.getByRole('radio', { name: /Annual Pro/ }) as HTMLInputElement).checked).toBe(true);
-  expect(screen.getByText('USD 49.99 billed yearly')).toBeTruthy();
-  expect(screen.getByText('USD 4.17')).toBeTruthy();
+  expect(screen.getByText('USD 49.99')).toBeTruthy();
+  expect(screen.getByText('USD 4.17 / month equivalent · billed yearly')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: /Monthly Pro/ }));
-  fireEvent.click(screen.getByRole('button', { name: /Choose Monthly Pro/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Preview Monthly Pro/ }));
   expect(screen.getByRole('dialog').textContent).toMatch(/No payment will be taken/);
   expect(state.invoke).not.toHaveBeenCalled(); expect(state.complete).not.toHaveBeenCalled();
 });
 it('preserves selections after a save error and completes through the Free path on retry', async () => {
-  writeOnboardingDraft('owner', { step: 3, titles: [ONBOARDING_PICKS[0]], plan: 'annual' });
+  writeOnboardingDraft('owner', { step: 4, titles: [ONBOARDING_PICKS[0]], plan: 'annual' });
   state.complete.mockRejectedValueOnce(Error('offline')); open();
   fireEvent.click(screen.getByRole('button', { name: 'Continue with Free' }));
   expect(await screen.findByRole('alert')).toBeTruthy();
@@ -58,7 +106,7 @@ it('preserves selections after a save error and completes through the Free path 
   expect(state.complete).toHaveBeenLastCalledWith('owner', [ONBOARDING_PICKS[0]]);
 });
 it('ignores stale catalogue responses when the search changes', async () => {
-  writeOnboardingDraft('owner', { step: 1, titles: [], plan: 'annual' });
+  writeOnboardingDraft('owner', { step: 0, titles: [], plan: 'annual' });
   let resolveOld!: (value: unknown) => void;
   state.invoke.mockReturnValueOnce(new Promise(resolve => { resolveOld = resolve; }));
   state.invoke.mockResolvedValueOnce({ data: { results: [ONBOARDING_PICKS[2]] }, error: null }); open();

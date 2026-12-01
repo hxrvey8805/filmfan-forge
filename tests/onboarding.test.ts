@@ -36,6 +36,16 @@ it('keeps drafts account scoped and handles corrupt local storage', () => {
   localStorage.setItem('cinegeek.onboarding.v1.one', 'broken');
   expect(readOnboardingDraft('one').step).toBe(0);
 });
+it('preserves old draft picks and plan while introducing the new five-step tour', () => {
+  localStorage.setItem('cinegeek.onboarding.v1.owner', JSON.stringify({ step: 3, titles: ONBOARDING_PICKS.slice(0, 2), plan: 'monthly' }));
+  expect(readOnboardingDraft('owner')).toEqual({ step: 0, titles: ONBOARDING_PICKS.slice(0, 2), plan: 'monthly' });
+});
+it('resumes the fifth step and rejects out-of-range or corrupt drafts', () => {
+  writeOnboardingDraft('owner', { step: 4, titles: [], plan: 'annual' });
+  expect(readOnboardingDraft('owner').step).toBe(4);
+  writeOnboardingDraft('owner', { step: 5, titles: [], plan: 'annual' });
+  expect(readOnboardingDraft('owner').step).toBe(0);
+});
 it('preserves valid films without posters and distinct film/show IDs; rejects malformed results', () => {
   expect(onboardingSearchResults([
     { id: 12, title: 'Film', type: 'movie', year: null, posterPath: 'https://via.placeholder.com/no-poster' },
