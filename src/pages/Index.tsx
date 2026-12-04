@@ -509,7 +509,6 @@ const Index = () => {
               items={displayedCurrentlyWatching}
               onPosterClick={title => openWatching(title)}
               onAddClick={() => openSearchModal("watching")}
-              onRefresh={loadUserTitles}
               onMoveRequest={(title, anchor) => openMove("watching", title, anchor)}
               onReorder={watchingOrder.reorder}
               onDeleteClick={handleDeleteFromCurrentlyWatching}
@@ -523,7 +522,6 @@ const Index = () => {
               items={isSorting ? [] : displayedWatchList}
               onPosterClick={title => setDetail({ title, source: "watchlist" })}
               onAddClick={() => openSearchModal("watchlist")}
-              onRefresh={loadUserTitles}
               onMoveRequest={(title, anchor) => openMove("watchlist", title, anchor)}
               onReorder={titles => {
                 if (watchOrder.reorder(titles) && !["all", "movie", "tv"].includes(watchListFilter)) setSortedWatchList(titles);
@@ -542,7 +540,6 @@ const Index = () => {
               items={displayedFavourites}
               onPosterClick={title => setDetail({ title, source: "favourite" })}
               onAddClick={() => openSearchModal("favourite")}
-              onRefresh={loadUserTitles}
               onMoveRequest={(title, anchor) => openMove("favourite", title, anchor)}
               onReorder={favouriteOrder.reorder}
               onDeleteClick={handleDeleteFromFavourites}
@@ -556,7 +553,6 @@ const Index = () => {
               items={displayedWatched}
               onPosterClick={title => setDetail({ title, source: "watched" })}
               onAddClick={() => openSearchModal("watched")}
-              onRefresh={loadUserTitles}
               onMoveRequest={(title, anchor) => openMove("watched", title, anchor)}
               onReorder={watchedOrder.reorder}
               onDeleteClick={handleDeleteFromWatched}

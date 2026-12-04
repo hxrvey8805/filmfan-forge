@@ -25,6 +25,15 @@ it.each([true,false])('uses the actual library for a %s guest flag, persists act
  vi.spyOn(document,'visibilityState','get').mockReturnValue('visible');
  render(<MemoryRouter><AIPrivacyProvider><Index/></AIPrivacyProvider></MemoryRouter>);
  await screen.findByRole('button',{name:'Open Pick 100'});
+ // Refresh belongs only to recommendations; every library shelf keeps its +.
+ for(const label of ['Watch list','Watching','Favourites','Watched']){
+  fireEvent.mouseDown(screen.getByRole('tab',{name:label,exact:true}),{button:0});
+  expect(within(screen.getByRole('region',{name:'Your library'})).queryByRole('button',{name:/^Refresh /})).toBeNull();
+  expect(within(screen.getByRole('tabpanel')).getByRole('button',{name:/^Add to /})).toBeTruthy();
+ }
+ fireEvent.mouseDown(screen.getByRole('tab',{name:'Watch list',exact:true}),{button:0});
+ expect(screen.getAllByRole('button',{name:/^Refresh /})).toHaveLength(1);
+ expect(screen.getByRole('button',{name:'Refresh Recommendations'})).toBeTruthy();
  expect(invoke.mock.calls.filter(([name])=>name==='title-recommendations').map(([,opts])=>opts?.body?.id)).toEqual(expect.arrayContaining([1,2]));
  expect(invoke.mock.calls.some(([,opts])=>opts?.body?.id===3)).toBe(false);
  fireEvent.click(screen.getByRole('button',{name:'Options for Pick 100'}));
@@ -36,12 +45,14 @@ it.each([true,false])('uses the actual library for a %s guest flag, persists act
  expect(within(screen.getByLabelText('Recommendations titles')).queryByRole('button',{name:'Open Pick 100'})).toBeNull();
  expect(localStorage.getItem(`cinegeek.picked.v1.${user.id}.shown.v1`)).toContain('Pick 101');
  expect(localStorage.getItem(`cinegeek.picked.v1.${guest?'registered-library':'guest-library'}.shown.v1`)).toBeNull();
- // Refresh the selected shelf immediately, without navigating away or changing its filter.
+ // Refreshing recommendations rereads the library without changing its filter.
  fireEvent.click(screen.getByRole('tab',{name:'Watch list'}));
  fireEvent.keyDown(screen.getByRole('combobox',{name:'Filter Watch List'}),{key:'ArrowDown'});
  fireEvent.click(await screen.findByRole('option',{name:'Movies'}));
  await add(5,'watchlist');
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Refresh Watch List'})));
+ invoke.mockClear();
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Refresh Recommendations'})));
+ expect(invoke.mock.calls.some(([name])=>name==='title-recommendations')).toBe(true);
  expect(screen.getByRole('button',{name:'Open Seed 5'})).toBeTruthy();
  expect(screen.getByRole('combobox',{name:'Filter Watch List'}).textContent).toBe('Movies');
  // Another device changes the saved library while Home is in the background.

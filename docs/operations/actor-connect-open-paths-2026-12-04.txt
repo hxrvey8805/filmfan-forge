@@ -25,3 +25,15 @@ round reaches 13 connections; a 16-connection proof passes validation and claim,
 still rejects an invalid final bridge and a late claim, and cannot pay twice.
 TypeScript and native web bundle passed. Live purchase settings and budgets
 were not modified. Build 54 remains the current TestFlight release.
+
+Home correction added after user clarification: remove manual refresh from all
+four Your library shelves; retain it only for Picked by your Geek. Automatic
+library updates and + controls are unchanged. Recommendation refresh rereads
+the library and requests its candidate pool while preserving unsaved picks and
+the selected filter. It does not shuffle the displayed cards.
+
+Additional validation: 37 library/recommendation/refresh UI checks and TypeScript
+passed. Both guest and registered-user tests show exactly one refresh button,
+only in recommendations, and verify its request wiring. Two live requests from
+the existing disposable guest returned 40 TMDB candidates each. Temporary seed
+removed; real-account data, purchases and AI budgets unchanged.
