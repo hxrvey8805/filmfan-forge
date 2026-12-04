@@ -38,6 +38,16 @@
 .pack-error{margin:12px 0;color:#ffbaaa;font-size: 14px;line-height:1.5}.pack-error button{margin-top:10px;display:block;width:100%}
 .pack-odds{border-top:1px solid #ffffff0d;margin-top:14px;padding-top:10px;font-size: 13px;line-height:1.6;color:#90a1b3;text-align:center}
 .pack-odds summary{cursor:pointer;padding:12px 5px;font-weight:550}.pack-odds dl{margin:8px auto;max-width:250px;text-align:left}.pack-odds dl>div{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #ffffff08}.pack-odds dt{color:#d8e1e9}.pack-odds dt small{color:#8293a5;margin-left:8px;font-size: 12px}.pack-odds dd{color:#e7d29d;font-variant-numeric:tabular-nums}.pack-odds p{max-width:330px;margin:8px auto 0}
+.collection-page{display:grid;gap:20px}
+.collection-heading.play-subhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:0}
+.collection-heading.play-subhead h1{margin:0;font-size:clamp(1.75rem,6vw,2.25rem)}
+.collection-store-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;color:hsl(var(--primary));font-size:14px;font-weight:600;white-space:nowrap}
+.collection-store-link:focus-visible{outline:2px solid hsl(var(--primary));outline-offset:4px;border-radius:6px}
+.collection-packs{display:grid;gap:8px}
+.collection-pack.pack-item{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:10px 12px}
+.collection-pack.pack-item>svg{width:32px;height:32px;padding:6px;border-radius:9px}
+.collection-pack.pack-item>.play-action{grid-column:auto;justify-self:end;min-height:44px}
+.collection-page .play-segments{margin-top:0}
 .collection-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.collection-grid .collectible-card{border-radius:12px}.collection-grid .collectible-card figcaption{padding:36px 12px 13px}.collection-grid .collectible-card figcaption strong{font-size: 14px;line-height:1.12}.collection-grid .collectible-role{font-size: 12px;letter-spacing:.08em}
 .collection-slot{aspect-ratio:2/3;border:1px dashed #7f96ad2e;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#72859a;font-size: 13px;background:#93c0e804}
 @media(min-width:480px){.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
