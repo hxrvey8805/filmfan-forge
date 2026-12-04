@@ -34,4 +34,24 @@ timer expiry, invalid paths, late claims, single rewards, abandoned-round
 replacement, other-user isolation and submitted-result preservation.
 Application TypeScript passed. Browser preview confirmed choice 2 survives
 reload, choice 3 remains at zero shuffles after reload, and a fresh session after
-starting the game shows the daily limit. Native export/upload pending.
+starting the game shows the daily limit.
+
+Release completed 4 December 2026:
+- PR #62 merged as 4f1828e20b9df603634f446ccd42ccdd1cfb1b61.
+- Backend correction applied and verified; receipt and rollback are recorded in
+  pr62-actor-round-deployment.txt and pr62-actor-round-rollback.sql. The only RPC
+  source difference is the reviewed active-round replacement. ACL, owner,
+  security settings, sales gate and AI budget controls are unchanged.
+- Native 1.0 (56) archived/exported from source
+  8ce9397d48c57e65abd92db064432df1e13c099e. Signature, Family Controls entitlement,
+  disabled debugging, privacy declarations and purchase gates verified.
+- Upload succeeded at 22:09:42 UTC. Apple processed the build, export compliance
+  was saved, and What to Test notes were saved and read back.
+- Build ID 99836282-4e98-408f-9a2c-9818346b93c1 is Testing in CineGeek Owner Testing
+  (one tester, 27 builds), verified in App Store Connect.
+- Independent live read confirmed production sales remain disabled.
+- No website publication or App Store submission. The draft remains on build 55
+  while the user prepares replacement public screenshots.
+
+IPA SHA-256:
+8f921ec515eb07dcc88b102dde2e8cd243dfd30180fa44cad29e9cae58127615
