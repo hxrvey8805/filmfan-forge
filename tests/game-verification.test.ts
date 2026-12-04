@@ -31,3 +31,11 @@ it('loads independent titles concurrently so catalogue latency does not multiply
  const verification=verifyGamePath([...path,{type:'tv',id:8},{type:'actor',id:9}],async(type)=>{calls.push(type);return waiting;});
  expect(calls).toEqual(['movie','tv']);release([1,2,9]);expect(await verification).toBe(true);
 });
+
+it('verifies routes beyond ten connections and still checks their final bridge',async()=>{
+ const long=Array.from({length:33},(_,i)=>({type:i%2===0?'actor' as const:'movie' as const,id:i+1}));
+ const checked=gamePath(long,1,33);expect(checked).toEqual(long);
+ const cast=vi.fn(async(_type:string,id:number)=>[id-1,id+1]);
+ expect(await verifyGamePath(checked!,cast)).toBe(true);expect(cast).toHaveBeenCalledTimes(16);
+ expect(await verifyGamePath(checked!,async(_type,id)=>id===32?[31]:[id-1,id+1])).toBe(false);
+});

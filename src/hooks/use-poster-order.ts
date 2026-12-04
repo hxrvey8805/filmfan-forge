@@ -16,9 +16,9 @@ export function usePosterOrder<T extends LibraryTitle>(items: T[], viewer: strin
     window.addEventListener("storage", storage); window.addEventListener(changed, local);
     return () => { window.removeEventListener("storage", storage); window.removeEventListener(changed, local); };
   }, [key]);
-  function reorder(visible: LibraryTitle[]) {
+  function replaceOrder(items: LibraryTitle[]) {
     if (!key) return false;
-    const next = reorderVisible(titles, visible).map(titleKey);
+    const next = [...new Set(items.map(titleKey))];
     try {
       localStorage.setItem(key, JSON.stringify(next));
       setSaved({ key, order: next });
@@ -26,5 +26,8 @@ export function usePosterOrder<T extends LibraryTitle>(items: T[], viewer: strin
       return true;
     } catch { toast.error("Couldn’t save that order on this device. Please try again."); return false; }
   }
-  return { titles, reorder };
+  function reorder(visible: LibraryTitle[]) {
+    return replaceOrder(reorderVisible(titles, visible));
+  }
+  return { titles, reorder, replaceOrder };
 }

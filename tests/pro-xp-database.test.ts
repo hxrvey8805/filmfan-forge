@@ -29,6 +29,7 @@ beforeAll(async()=>{
   for(const name of ['20251114214139_cac7e901-0afa-4a2d-9233-df3d7be49a29','20251114215942_67f42c53-f7a7-40eb-9c4c-76f082338a1b',
     '20251126204536_add_pack_tier','20261112160000_smart_list_interpreter','20261113200000_pro_xp_collections',
     '20261114120000_companion_spending_safeguards','20261116100000_private_grant_tier_rollout','20261121150000_game_connection_recheck','20261121170000_daily_skin_rewards','20261122220000_six_card_pack_catalogue','20261124180000_pack_catalogue_v2','20261124190000_random_skin_redemption','20261127120000_xp_collection_strategy','20261129220000_focus_session_rewards'])await pg.exec(migration(name));
+  await pg.exec(migration('20261204190000_actor_connect_open_paths'));
 });
 
 afterAll(()=>pg.close());
@@ -86,6 +87,21 @@ it('late and forged paths cannot claim rewards; submitted proof cannot change',a
  const next=randomUUID(),token=randomUUID();await call('start_cinegeek_game',[next,1,2]);await call('claim_cinegeek_win',[user,next,'[1,2,3]',token],'service_role');
  await expect(call('claim_cinegeek_win',[user,next,'[2,3,4]',randomUUID()],'service_role')).rejects.toThrow('cannot change');
  expect(await call('finish_cinegeek_win',[user,next,token,false],'service_role')).toEqual({won:false,xp:0});expect((await access()).xp).toBe(0);
+});
+
+it('accepts more than ten connections without extending the deadline or paying twice',async()=>{
+ await pro();const id=randomUUID(),token=randomUUID();
+ const proof=JSON.stringify(Array.from({length:33},(_,i)=>({type:i%2===0?'actor':'movie',id:i+1})));
+ const started=await call('start_cinegeek_game',[id,1,33]);
+ await expect(call('claim_cinegeek_win',[user,id,proof,token])).rejects.toThrow('permission');
+ const claimed=await call('claim_cinegeek_win',[user,id,proof,token],'service_role');
+ expect(claimed.proof).toHaveLength(33);expect(claimed.expires_at).toBe(started.expires_at);
+ expect(await call('finish_cinegeek_win',[user,id,token,true],'service_role')).toEqual({won:true,xp:75});
+ expect(await call('finish_cinegeek_win',[user,id,token,true],'service_role')).toEqual({won:true,xp:75});
+ expect((await access()).xp).toBe(75);
+ const late=randomUUID();await call('start_cinegeek_game',[late,1,33]);
+ await pg.query("UPDATE cinegeek_games SET expires_at=now()-interval '1 second' WHERE id=$1",[late]);
+ await expect(call('claim_cinegeek_win',[user,late,proof,randomUUID()],'service_role')).rejects.toThrow('ended');
 });
 it('a reveal stays fixed on retries and does not add a card before acceptance',async()=>{
  const id=await pack(),token=randomUUID();expect((await call('claim_cinegeek_pack',[user,id,token],'service_role')).person.id).toBe(123);

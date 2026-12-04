@@ -96,7 +96,7 @@ const PosterRow = ({
         <h3 className="sr-only">{title}</h3>
         <span className="text-sm text-muted-foreground flex-1">{items.length} {items.length === 1 ? "title" : "titles"}</span>
         {onFilterChange && (
-          <Select value={filterValue} onValueChange={onFilterChange}>
+          <Select value={filterValue} onValueChange={onFilterChange} disabled={actionsDisabled}>
             <SelectTrigger aria-label={`Filter ${title}`} className="w-auto max-w-[130px] gap-2 border-0 bg-transparent shadow-none text-sm text-muted-foreground rounded-xl">
               <SelectValue placeholder="All" />
             </SelectTrigger>

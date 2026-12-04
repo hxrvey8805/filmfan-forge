@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PickedForYou } from '@/components/PickedForYou';
 import { homeListKey, listChangeEvent, readLists } from '@/lib/home-list-storage';
 import { type LibraryTitle } from '@/lib/home-lists';
@@ -18,25 +18,13 @@ export function LibraryRecommendations({ viewer, favourites, watchlist, library,
   const [result,setResult] = useState<{signature:string;feeds:RecommendationFeed[];failed:number}>({signature:'',feeds:[],failed:0});
   const [loading,setLoading] = useState(true);
   const [retry,setRetry] = useState(0);
-  const lastRequest=useRef(0);
-  // Home unmounts when changing tabs, so mounting refreshes the reserve pool.
-  // Returning from another app/window also checks it, without polling or
-  // discarding displayed picks. The server shares a fifteen-minute cache.
-  useEffect(() => {
-    const refresh=()=>{
-      if(document.visibilityState==='hidden'||Date.now()-lastRequest.current<60_000)return;
-      lastRequest.current=Date.now();setRetry(value=>value+1);
-    };
-    window.addEventListener('focus',refresh);window.addEventListener('pageshow',refresh);
-    document.addEventListener('visibilitychange',refresh);
-    return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('pageshow',refresh);document.removeEventListener('visibilitychange',refresh);};
-  },[]);
+  // Mounting may replenish candidates, but displayed picks stay pinned.
+  // Only the explicit refresh control replaces a displayed batch.
   // Object identities change while Home refreshes; only changed title seeds
   // should start a new request. Cancel/ignore older answers after a shelf edit.
   const signature=JSON.stringify([viewer,favourites.map(titleKey),watchlist.map(titleKey)]);
   useEffect(() => {
     const controller=new AbortController(); let current=true;
-    lastRequest.current=Date.now();
     setLoading(true);
     loadRecommendationFeeds(favourites,watchlist,new Set([...library,...personal].map(titleKey)),
       title=>fetchTitles(title,controller.signal),
