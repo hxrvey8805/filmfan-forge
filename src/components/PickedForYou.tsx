@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Undo2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { MoveTitleMenu } from './MoveTitleMenu';
 import PosterRow from './PosterRow';
@@ -15,7 +14,7 @@ type Props = {
   library: LibraryTitle[];
   storageKey: string;
   onOpen: (title: LibraryTitle) => void;
-  onSave: (title: LibraryTitle, shelf: 'watchlist' | 'watched') => Promise<() => Promise<void>>;
+  onSave: (title: LibraryTitle, shelf: 'watchlist' | 'watched') => Promise<unknown>;
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
@@ -37,12 +36,6 @@ export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loadi
   const [pending, setPending] = useState<string | null>(null);
   const [filter,setFilter] = useState<MediaFilter>('all');
   const busy = useRef(false);
-  const [notice, setNotice] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
-  useEffect(() => {
-    if (!notice || pending) return;
-    const timer = window.setTimeout(() => setNotice(current => current === notice ? null : current), 10000);
-    return () => window.clearTimeout(timer);
-  }, [notice, pending]);
   const libraryKeys = library.map(titleKey).join('|');
   useEffect(() => {
     // The library becomes authoritative once a save is reflected in its props.
@@ -80,35 +73,17 @@ export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loadi
     const key = titleKey(title);
     try {
       remember(new Set([...dismissedRef.current, key]));
-      setNotice({ text: `Hidden “${title.title}”`, undo: async () => {
-        const next = new Set(dismissedRef.current); next.delete(key); remember(next);
-      } });
     } catch { toast.error('Couldn’t save that choice on this device. Please try again.'); }
   }
   async function save(title: LibraryTitle, shelf: 'watchlist' | 'watched') {
     if (busy.current) return;
     busy.current = true; setPending(titleKey(title));
     try {
-      const undoSave = await onSave(title, shelf);
+      await onSave(title, shelf);
       setSaved(previous => new Set([...previous, titleKey(title)]));
-      setNotice({ text: `Added “${title.title}” to ${shelf === 'watched' ? 'Watched' : 'Watchlist'}`, undo: async () => {
-        await undoSave();
-        setSaved(previous => { const next = new Set(previous); next.delete(titleKey(title)); return next; });
-      } });
     } catch { toast.error('Couldn’t add this title. Your picks are unchanged.'); }
     finally { busy.current = false; setPending(null); }
   }
-  async function undo() {
-    if (!notice || busy.current) return;
-    busy.current = true; setPending('undo');
-    try { await notice.undo(); setNotice(null); }
-    catch { toast.error('Couldn’t undo that change. Please try again.'); }
-    finally { busy.current = false; setPending(null); }
-  }
-  const feedback = notice && <div className="picked-feedback" role="status">
-    <span>{notice.text}</span><button type="button" disabled={pending !== null} onClick={() => void undo()}><Undo2 size={15} />{pending === 'undo' ? 'Undoing…' : 'Undo'}</button>
-    <button type="button" aria-label="Dismiss recommendation confirmation" disabled={pending !== null} onClick={() => setNotice(null)}><X size={17} /></button>
-  </div>;
   return <section id="picked-for-you" className="picked-section" aria-labelledby={heading} aria-busy={loading}>
     <h2 id={heading} ref={headingRef} tabIndex={-1} className="text-xl sm:text-2xl font-semibold tracking-tight">Picked by your Geek</h2>
     <p className="picked-intro">{feeds.length || picks.length || basis ? basedOnFavourites ? 'Inspired by your favourites.' : 'Inspired by your Watchlist.' : loading||error ? 'Inspired by your saved titles.' : 'Save a few favourites to find your next watch.'}</p>
@@ -119,7 +94,6 @@ export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loadi
       actionsDisabled={pending!==null} onReorder={pending?undefined:ordered.reorder}
       onMoveRequest={(title,anchor)=>setOptions({title,anchor})}
       emptyMessage={filter==='all' ? 'Add more favourites or Watchlist titles for fresh picks.' : `Add ${filter==='tv'?'TV shows':'movies'} to your favourites or Watchlist for more picks.`} />}
-    {feedback}
     {options && <MoveTitleMenu request={{ ...options, source:'recommendations', targets:[
       { id:'shelf:watchlist', label:'Add to Watchlist' }, { id:'shelf:watched', label:'Add to Watched' },
     ] }} onClose={() => setOptions(null)}
