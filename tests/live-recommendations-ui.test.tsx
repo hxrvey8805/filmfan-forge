@@ -36,6 +36,14 @@ it.each([true,false])('uses the actual library for a %s guest flag, persists act
  expect(within(screen.getByLabelText('Recommendations titles')).queryByRole('button',{name:'Open Pick 100'})).toBeNull();
  expect(localStorage.getItem(`cinegeek.picked.v1.${user.id}.shown.v1`)).toContain('Pick 101');
  expect(localStorage.getItem(`cinegeek.picked.v1.${guest?'registered-library':'guest-library'}.shown.v1`)).toBeNull();
+ // Refresh the selected shelf immediately, without navigating away or changing its filter.
+ fireEvent.click(screen.getByRole('tab',{name:'Watch list'}));
+ fireEvent.keyDown(screen.getByRole('combobox',{name:'Filter Watch List'}),{key:'ArrowDown'});
+ fireEvent.click(await screen.findByRole('option',{name:'Movies'}));
+ await add(5,'watchlist');
+ await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Refresh Watch List'})));
+ expect(screen.getByRole('button',{name:'Open Seed 5'})).toBeTruthy();
+ expect(screen.getByRole('combobox',{name:'Filter Watch List'}).textContent).toBe('Movies');
  // Another device changes the saved library while Home is in the background.
  await add(4,'favourite');invoke.mockClear();now+=61_000;
  await act(async()=>fireEvent.focus(window));
