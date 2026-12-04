@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { type LibraryTitle, titleKey } from "@/lib/home-lists";
-import { orderedTitles, posterOrderKey, readPosterOrder, reorderVisible } from "@/lib/poster-order";
+import { orderedTitles, posterOrderChanged as changed, posterOrderKey, readPosterOrder, reorderVisible } from "@/lib/poster-order";
 
-const changed = "cinegeek:poster-order";
 export function usePosterOrder<T extends LibraryTitle>(items: T[], viewer: string | null, list: string) {
   const key = viewer ? posterOrderKey(viewer, list) : null;
   const [saved, setSaved] = useState(() => ({ key, order: key ? readPosterOrder(key) : [] }));

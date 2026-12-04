@@ -9,6 +9,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { MoveTitleMenu, type MoveRequest, type MoveTarget, type ShelfId } from "@/components/MoveTitleMenu";
 import { homeListKey, readLists, writeLists } from "@/lib/home-list-storage";
 import { usePosterOrder } from "@/hooks/use-poster-order";
+import { placePosterFirst } from "@/lib/poster-order";
 import PosterRow from "@/components/PosterRow";
 import TitleDetailModal from "@/components/TitleDetailModal";
 import SearchModal from "@/components/SearchModal";
@@ -16,7 +17,7 @@ import CustomFilterDialog from "@/components/CustomFilterDialog";
 import type { LibraryShelf } from "@/lib/list-sources";
 import { HomeLists } from "@/components/HomeLists";
 import { titleKey } from "@/lib/home-lists";
-import { addLibraryTitle, moveLibraryTitle, LibraryConflictError } from "@/lib/library-title-service";
+import { addLibraryTitle, addOrMoveLibraryTitle, moveLibraryTitle, LibraryConflictError } from "@/lib/library-title-service";
 import { SHELF_LABELS } from "@/lib/library-shelves";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -207,15 +208,19 @@ const Index = () => {
     }
   };
 
-  const addToShelf = async (title: Title, destination: ShelfId) => {
+  const addToShelf = async (title: Title, destination: ShelfId, moveExisting=false) => {
     if (moving.current) return;
     moving.current = true;
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || user.id !== accountId) return;
-      await addLibraryTitle(user.id, title, destination);
+      const result = moveExisting ? await addOrMoveLibraryTitle(user.id,title,destination)
+        : (await addLibraryTitle(user.id,title,destination), {removedFrom:[]});
+      placeFirst(user.id, title, destination);
       await loadUserTitles();
-      toast.success(`Added “${title.title}” to ${SHELF_LABELS[destination]}`);
+      toast.success(result.removedFrom.length
+        ? `Moved “${title.title}” from ${result.removedFrom.map(shelf=>SHELF_LABELS[shelf]).join(' and ')} to ${SHELF_LABELS[destination]}.`
+        : `Added “${title.title}” to ${SHELF_LABELS[destination]}`);
     } catch (error) {
       if (error instanceof LibraryConflictError) toast.info(error.message);
       else toast.error(`Couldn’t add to ${SHELF_LABELS[destination]}. Please try again.`);
@@ -225,6 +230,11 @@ const Index = () => {
   const handleAddToWatchList = (title: Title) => addToShelf(title, "watchlist");
   const handleAddToCurrentlyWatching = (title: Title) => addToShelf(title, "watching");
   const handleAddToWatched = (title: Title) => addToShelf(title, "watched");
+
+  function placeFirst(owner: string, title: Title, destination: ShelfId) {
+    try { placePosterFirst(owner, "shelf:" + destination, title); }
+    catch { toast.error("Title saved, but its position couldn’t be saved on this device."); }
+  }
 
   function openMove(source: string, title: Title, anchor: HTMLElement) {
     if (moving.current || !accountId) return;
@@ -256,13 +266,14 @@ const Index = () => {
         const key = homeListKey(user.id), lists = readLists(key);
         const list = lists.find(l => l.id === target.id);
         if (!list || list.mode !== "manual") { toast.error("That list is no longer available."); return; }
-        if (!list.titles.some(same)) writeLists(key, lists.map(l => l.id === list.id ? { ...list, titles: [...list.titles, title] } : l));
+        if (!list.titles.some(same)) writeLists(key, lists.map(l => l.id === list.id ? { ...list, titles: [title, ...list.titles] } : l));
         savedOnDevice = true;
       }
       const destination = shelf?.id.slice("shelf:".length) as ShelfId | undefined;
       if (!libraryShelves.some(s => s.id === "shelf:" + source)) {
         if (destination) {
           await moveLibraryTitle(title, destination, null);
+          placeFirst(user.id, title, destination);
           savedOnDevice = true;
         }
         const key = homeListKey(user.id);
@@ -287,6 +298,7 @@ const Index = () => {
         return;
       }
       // Refresh every shelf, including compatible copies and preserved progress.
+      if (destination) placeFirst(user.id, title, destination);
       await loadUserTitles();
       setShelf(source);
       toast.success((target.personal ? "Moved “" : "Saved “") + title.title + "” to " + target.label + ".");
@@ -436,10 +448,7 @@ const Index = () => {
       return;
     }
     setShelf(searchModalType);
-    if (searchModalType === "favourite") handleAddToFavourites(title);
-    else if (searchModalType === "watchlist") await handleAddToWatchList(title);
-    else if (searchModalType === "watching") handleAddToCurrentlyWatching(title);
-    else if (searchModalType === "watched") handleAddToWatched(title);
+    await addToShelf(title,searchModalType,true);
   };
 
   if (loading) return <ContentLoading label="Loading your library" />;

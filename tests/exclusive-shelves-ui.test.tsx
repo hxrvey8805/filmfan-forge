@@ -8,6 +8,7 @@ import { AIPrivacyProvider } from '../src/components/AIPrivacy';
 import { supabase as preview } from '../src/preview/client';
 import { completeOnboarding } from '../src/lib/onboarding-service';
 import { homeListKey } from '../src/lib/home-list-storage';
+import { posterOrderKey } from '../src/lib/poster-order';
 
 vi.mock('@/integrations/supabase/client', async () => import('../src/preview/client'));
 const title = {id:335984,title:'Blade Runner 2049',type:'movie' as const,posterPath:'',year:2017};
@@ -41,13 +42,14 @@ async function choose(target:string) {
 }
 
 it.each([['Watching','Add to Currently Watching'],['Favourites','Add to Favourites'],['Watched','Add to Watched']])(
-  'blocks adding a Watchlist title to %s through search without moving or copying it', async (shelf,button) => {
-  const message=vi.spyOn(toast,'info');
-  const before=await records();
+  'moves a Watchlist title to %s through + and names the previous list', async (shelf,button) => {
+  const message=vi.spyOn(toast,'success');
   await home(); await searchAdd(shelf,button);
-  expect(await records()).toEqual(before);
-  expect(message).toHaveBeenCalledWith('“Blade Runner 2049” is in Watchlist. Remove it there first, or use its three-dot menu to move it.');
-  tab('Watch list'); expect(within(screen.getByRole('tabpanel')).getByRole('button',{name:'Open Blade Runner 2049'})).toBeTruthy();
+  expect(await shelves()).toEqual([shelf==='Favourites'?'favourite':shelf.toLowerCase()]);
+  expect((await records())[0].progress).toBe(37);
+  expect(message).toHaveBeenCalledWith(`Moved “Blade Runner 2049” from Watchlist to ${shelf}.`);
+  expect(within(screen.getByRole('tabpanel')).getByRole('button',{name:'Open Blade Runner 2049'})).toBeTruthy();
+  tab('Watch list'); expect(within(screen.getByRole('tabpanel')).queryByRole('button',{name:'Open Blade Runner 2049'})).toBeNull();
 });
 it('allows adding elsewhere after removing the original title', async () => {
   await home();
@@ -70,10 +72,10 @@ it.each(['watching','watched'])('still allows a Favourite alongside %s through t
 it('checks current server membership when Home has an older snapshot', async () => {
   await home();
   await preview.from('user_titles').update({list_type:'watching'}).eq('title_id',title.id);
-  const message=vi.spyOn(toast,'info');
+  const message=vi.spyOn(toast,'success');
   await searchAdd('Watched','Add to Watched');
-  expect(await shelves()).toEqual(['watching']);
-  expect(message).toHaveBeenCalledWith('“Blade Runner 2049” is in Watching. Remove it there first, or use its three-dot menu to move it.');
+  expect(await shelves()).toEqual(['watched']);
+  expect(message).toHaveBeenCalledWith('Moved “Blade Runner 2049” from Watching to Watched.');
 });
 it('three-dot actions keep Watching + Favourites, then Watched + Favourites; Watchlist replaces both', async () => {
   await home(); await choose('Watching'); tab('Watching');
@@ -87,15 +89,13 @@ it('three-dot actions keep Watching + Favourites, then Watched + Favourites; Wat
   expect(await shelves()).toEqual(['watchlist']);
   expect(within(screen.getByRole('tabpanel')).queryByRole('button',{name:'Open Blade Runner 2049'})).toBeNull();
 });
-it('blocks adding Watched while Watching, but an explicit move preserves Favourites and every My Lists copy', async () => {
+it('adding Watched through + replaces Watching and preserves Favourites and every My Lists copy', async () => {
   await preview.from('user_titles').delete().eq('title_id',title.id);
   await add('watching'); await add('favourite');
   const lists = [{id:'mine',name:'My picks',mode:'manual',titles:[title]},
     {id:'another',name:'Another list',mode:'manual',titles:[title]}];
   localStorage.setItem(homeListKey(owner),JSON.stringify(lists));
   await home(); await searchAdd('Watched','Add to Watched');
-  expect(await shelves()).toEqual(['favourite','watching']);
-  tab('Watching'); await choose('Watched');
   expect(await shelves()).toEqual(['favourite','watched']);
   expect(JSON.parse(localStorage.getItem(homeListKey(owner))!)).toEqual(lists);
   tab('Watching'); expect(within(screen.getByRole('tabpanel')).queryByRole('button',{name:'Open Blade Runner 2049'})).toBeNull();
@@ -138,4 +138,50 @@ it.each(['Blade Runner 2049','Eraserhead','Peaky Blinders'])('top search opens %
   expect(within(setup).queryByLabelText('Your position')).toBeNull();
   expect((await preview.from('user_titles').select().eq('user_id',owner)).data).toEqual(before);
   expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe(selectedTab);
+});
+
+it('names every removed source when + moves Watching and Favourites back to Watchlist', async()=>{
+ await preview.from('user_titles').delete().eq('title_id',title.id);await add('watching');await add('favourite');
+ const message=vi.spyOn(toast,'success');await home();await searchAdd('Watch list','Add to Watch List');
+ expect(await shelves()).toEqual(['watchlist']);
+ expect(message).toHaveBeenCalledWith('Moved “Blade Runner 2049” from Watching and Favourites to Watchlist.');
+ expect((await records())[0].progress).toBe(37);
+});
+it('does not duplicate or move a title already in the selected list',async()=>{
+ const before=await records();const message=vi.spyOn(toast,'info');const rpc=vi.spyOn(preview,'rpc');
+ await home();await searchAdd('Watch list','Add to Watch List');
+ expect(await records()).toEqual(before);expect(message).toHaveBeenCalledWith('“Blade Runner 2049” is already in Watchlist.');
+ expect(rpc.mock.calls.some(([name])=>name==='move_cinegeek_library_title')).toBe(false);
+});
+it('retains the original title and progress when the atomic move fails',async()=>{
+ const before=await records();const original=preview.rpc;const success=vi.spyOn(toast,'success');const error=vi.spyOn(toast,'error');
+ vi.spyOn(preview,'rpc').mockImplementation(async(name,args)=>name==='move_cinegeek_library_title'?{data:null,error:{message:'Offline'}}:original(name,args));
+ await home();await searchAdd('Watched','Add to Watched');
+ expect(await records()).toEqual(before);expect(success).not.toHaveBeenCalled();expect(error).toHaveBeenCalled();
+});
+
+const visibleTitles = () => Array.from(screen.getByRole('tabpanel').querySelectorAll('[data-reorder-key]')).map(node=>node.getAttribute('data-reorder-key'));
+it.each([
+ ['Watch list','Add to Watch List','watchlist'],['Watching','Add to Currently Watching','watching'],
+ ['Favourites','Add to Favourites','favourite'],['Watched','Add to Watched','watched'],
+])('places new + additions first in %s and keeps that order after reopening',async(label,button,shelf)=>{
+ await preview.from('user_titles').delete().eq('title_id',title.id);
+ for (const id of [801,802]) await preview.from('user_titles').insert({user_id:owner,title_id:id,type:'movie',title:'Existing '+id,list_type:shelf});
+ const key=posterOrderKey(owner,'shelf:'+shelf);
+ localStorage.setItem(key,JSON.stringify(['movie:802','movie:335984','movie:801']));
+ await home();tab(label);const before=visibleTitles();await searchAdd(label,button);
+ expect(visibleTitles()).toEqual(['movie:335984',...before]);
+ cleanup();await home();tab(label);expect(visibleTitles()).toEqual(['movie:335984',...before]);
+});
+it.each(['plus','menu'])('moves a title to the front using %s without changing compatible Favourites order',async(method)=>{
+ await preview.from('user_titles').delete().eq('title_id',title.id);await add('watching');await add('favourite');
+ for(const id of [801,802]) await preview.from('user_titles').insert({user_id:owner,title_id:id,type:'movie',title:'Existing '+id,list_type:'watched'});
+ localStorage.setItem(posterOrderKey(owner,'shelf:watched'),JSON.stringify(['movie:802','movie:335984','movie:801']));
+ const favouriteKey=posterOrderKey(owner,'shelf:favourite'),favouriteOrder=JSON.stringify(['movie:801','movie:335984']);
+ localStorage.setItem(favouriteKey,favouriteOrder);
+ await home();tab('Watched');const before=visibleTitles();
+ if(method==='plus')await searchAdd('Watched','Add to Watched');else{tab('Watching');await choose('Watched');tab('Watched');}
+ expect(visibleTitles()).toEqual(['movie:335984',...before]);
+ expect(localStorage.getItem(favouriteKey)).toBe(favouriteOrder);
+ expect(await shelves()).toEqual(['favourite','watched']);
 });
