@@ -1513,12 +1513,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      apple_production_owner: {
+        Args: { p_original: string; p_token: string }
+        Returns: string
+      }
       apple_production_reconcile_batch: {
         Args: { p_after?: string; p_limit?: number }
         Returns: {
           transaction_id: string
           user_id: string
         }[]
+      }
+      apple_production_restore_guest: {
+        Args: { p_user: string; p_verified: Json }
+        Returns: Json
       }
       apple_review_can_deliver: { Args: { p_user: string }; Returns: boolean }
       apple_review_claim_recovery: {
@@ -1539,12 +1547,20 @@ export type Database = {
         }
         Returns: boolean
       }
+      apple_review_owner: {
+        Args: { p_original: string; p_token: string }
+        Returns: string
+      }
       apple_review_reconcile_batch: {
         Args: { p_after?: string; p_limit?: number }
         Returns: {
           transaction_id: string
           user_id: string
         }[]
+      }
+      apple_review_restore_guest: {
+        Args: { p_user: string; p_verified: Json }
+        Returns: Json
       }
       begin_companion_question: {
         Args: {
