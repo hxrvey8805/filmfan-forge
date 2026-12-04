@@ -29,4 +29,17 @@ reloads, decreasing original time, resume/play, win and fresh unlocked choices.
 Release scope: TestFlight only. Real purchases remain disabled; spending/XP
 caps, subscription terms and production backend stay unchanged. No website
 publication or App Store submission; draft remains build 55 pending screenshots.
-Native archive/export/upload and owner-group verification pending.
+Native archive and signed distribution verification passed. Organizer uploaded
+1.0 (57) successfully. App Store Connect processed it, compliance was saved,
+and CineGeek Owner Testing now shows build 1.0 (57) as Testing (one tester;
+28 builds). Test instructions are saved. Build ID:
+a717131f-ea60-4312-92a8-17c2dff3585d. The CLI could not load its account; Organizer used the existing
+cloud-managed distribution certificate. No credential or trust changes.
+
+Merged PR: https://github.com/hxrvey8805/filmfan-forge/pull/63
+Frozen native source: d4ad1ba08acad74aea77861175471ea86b846aa2
+Merge commit: d8401de3f3df1109db9bbf36cb64dd07a62cefa1
+IPA SHA-256: 44533ec84b5decfebd919db3c55caf4be6fa129530dae0d33d984c0d08bddb2c
+Signature, Family Controls, privacy manifest, purchase controls and exclusion of
+preview fixtures verified in the signed package. Live salesEnabled=false.
+Private release evidence: .cinegeek-private/pro-round-resume-build57-2026-12-04/
