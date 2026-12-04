@@ -1,0 +1,49 @@
+PR #61 Actor Connect Backend Release Receipt (TestFlight Build 55 Counterpart)
+Date (UTC): 2026-12-04
+Merged Commit: d32aea7b0f1c88c6ae9b2f66a913a6a3a78602b6
+
+1. Source Verification (Pre-release, all matched expected SHA-256)
+- supabase/migrations/20261204190000_actor_connect_open_paths.sql:
+  7172d28416067f16e3d85c28a742ecd897c3030dea1b6436ccb5e164a99ced3f
+- supabase/functions/_shared/game-verification.ts:
+  ad3a1dd13832fb470247da3fb156a489506092cfdb35a0a250fac8dc6fd92c7d
+- supabase/functions/game-result/index.ts:
+  bac99653e93c580aab261e1a0c69740db6e13520c7312c384ee1cab5898e6b29
+
+2. Rollback Snapshot
+- Saved pre-migration public.claim_cinegeek_win(uuid,uuid,jsonb,uuid) definition and
+  metadata to docs/operations/pr61-actor-connect-rollback.sql.
+- Pre-migration metadata: oid=205725, owner=postgres, security_definer=true,
+  config={search_path=public}, acl={postgres=X/postgres,service_role=X/postgres},
+  prosrc_md5=032c9ed867d01e8ed3c8f92e2ea77fb1.
+
+3. Database Migration
+- Applied exact guarded SQL transactionally as drizzle/migrations/0017_actor_connect_open_paths.sql.
+- Post-migration verification on public.claim_cinegeek_win(uuid,uuid,jsonb,uuid):
+  - oid=205725, owner=postgres, security_definer=true, config={search_path=public},
+    acl={postgres=X/postgres,service_role=X/postgres} (all identical to pre-migration).
+  - has_new_check (jsonb_array_length(p_proof) < 3): true
+  - has_old_check (jsonb_array_length(p_proof) NOT BETWEEN 3 AND 21): false
+  - post_prosrc_md5: ab94943640109046a819da58a7bf6159
+  - reversed_prosrc_md5 (substituting new check back to old check):
+    032c9ed867d01e8ed3c8f92e2ea77fb1 (exact match to pre-migration prosrc_md5).
+- src/integrations/supabase/types.ts: unchanged.
+
+4. Edge Function Deployment
+- Deployed ONLY: game-result (with merged _shared/game-verification.ts).
+- Submitted source SHA-256: b52e1a8b93283075ff7d3e270b26bbe6f65fe5f1b79886bb42b271b98e087324.
+- Unauthenticated POST probe (POST /game-result, empty Authorization header, body {}):
+  HTTP 401 {"error":"Could not verify this game yet. Retry this result in a moment."}
+- Evidence limit: No numeric deployed function version or deployment ID is exposed by the
+  deployment tool or edge-function logs (edge-function logs returned no entries for game-result).
+
+5. Unchanged Controls Readback (Pre-release == Post-release)
+- apple_production_policy: enabled=true, sales_enabled=false
+- companion_sol_budget (sol-beta): enabled=true, limit_micro_usd=50000000,
+  committed_micro_usd=4125681, halted_reason=null, updated_at=2026-11-29T22:25:50.417687+00:00
+- companion_usage_policy: enabled=true, question_limit_micro_usd=350000,
+  user_month_limit_micro_usd=4000000, user_day_limit_micro_usd=null, question_call_limit=64
+
+6. Scope Boundaries Maintained
+- No AI calls, purchases, credential/secret changes, auth/grant changes, other migrations
+  or function deployments, generated-type edits, implementation rewrites, or website publication.
