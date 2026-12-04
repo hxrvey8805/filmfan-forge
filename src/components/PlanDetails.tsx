@@ -10,7 +10,7 @@ export function PlanSummary({ access, allowance }: { access: ProAccess | null; a
   const name = !access ? 'Checking your plan…' : access.plan === 'annual' ? 'Annual Pro' : access.plan === 'monthly' ? 'Monthly Pro' : 'Free';
   const benefits = !access ? [] : pro ? [
     'AI-powered Smart Lists', 'Unlimited actor games', 'Earn XP from completed Focus sessions',
-    'Daily spin after your first eligible win',
+    'A daily reward spin after your first qualifying win',
     access.plan === 'annual' ? 'All Geek skins, including new releases' : 'Unlock Geek skins with XP or reward spins',
   ] : ['Manual movie & TV lists', 'Focus with Arcade Geek', 'One actor game each day', 'Earn XP for collectibles'];
   return <>
@@ -20,8 +20,8 @@ export function PlanSummary({ access, allowance }: { access: ProAccess | null; a
         <div><p className="plan-eyebrow">Current membership</p><h3>{name}</h3></div>
         <span className="plan-emblem" aria-hidden="true">{pro ? <Crown /> : <Glasses />}</span>
       </div>
-      {access && <p className="plan-membership-caption">{access.plan === 'annual' ? 'The full Geek wardrobe is yours.' : access.plan === 'monthly' ? 'More ways to watch, play and discover.' : 'Your lists. Your Geek. Your next watch.'}</p>}
-      {!access && <p role="status" className="plan-muted">Your plan is unavailable right now. Paid features stay locked until it’s confirmed.</p>}
+      {access && <p className="plan-membership-caption">{access.plan === 'annual' ? 'Every Geek skin, for as long as you subscribe.' : access.plan === 'monthly' ? 'More ways to watch, play and discover.' : 'Your lists. Your Geek. Your next watch.'}</p>}
+      {!access && <p role="status" className="plan-muted">We couldn’t load your plan. Please try again shortly.</p>}
     </section>
     <div className="plan-details-group">
       {access && <details className="plan-disclosure">

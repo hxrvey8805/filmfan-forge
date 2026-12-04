@@ -153,7 +153,7 @@ function AuthForm({ isLogin, email, setEmail }: {
             </Link>
           </div>
         </>}
-        <p className="text-center text-xs text-muted-foreground mt-6"><Link to="/privacy" className="underline">Privacy</Link> · <Link to="/support" className="underline">Support</Link></p>
+        <p className="text-center text-sm text-muted-foreground mt-6"><Link to="/privacy" className="underline">Privacy</Link> · <Link to="/support" className="underline">Support</Link></p>
       </CardContent>
     </Card>
   </main>;

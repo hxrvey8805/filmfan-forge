@@ -79,7 +79,7 @@ const PosterRow = ({
         <span className="text-sm text-muted-foreground flex-1">{items.length} {items.length === 1 ? "title" : "titles"}</span>
         {onFilterChange && (
           <Select value={filterValue} onValueChange={onFilterChange}>
-            <SelectTrigger aria-label={`Filter ${title}`} className="w-auto max-w-[130px] gap-2 border-0 bg-transparent shadow-none text-xs text-muted-foreground rounded-xl">
+            <SelectTrigger aria-label={`Filter ${title}`} className="w-auto max-w-[130px] gap-2 border-0 bg-transparent shadow-none text-sm text-muted-foreground rounded-xl">
               <SelectValue placeholder="All" />
             </SelectTrigger>
             <SelectContent className="bg-card/95 backdrop-blur-xl border-primary/30 z-50 rounded-xl shadow-2xl min-w-[160px]">
@@ -172,7 +172,7 @@ const PosterRow = ({
         {onAddClick && !selectionMode && <button onClick={onAddClick} aria-label={`Add to ${title}`} className="rounded-full text-primary hover:bg-primary/10 flex items-center justify-center"><Plus className="w-5 h-5" /></button>}
       </div>
 
-      {items.length === 0 && <div className="rounded-2xl border border-dashed border-white/15 py-6 px-4 text-sm text-muted-foreground">{filterValue && filterValue !== "all" ? "No titles in this filter yet." : "A little room for your next great watch."}{onAddClick && <button onClick={onAddClick} className="text-primary block mt-1 text-xs font-medium">Add a title</button>}</div>}
+      {items.length === 0 && <div className="rounded-2xl border border-dashed border-white/15 py-6 px-4 text-sm text-muted-foreground">{filterValue && filterValue !== "all" ? "No titles in this filter yet." : "A little room for your next great watch."}{onAddClick && <button onClick={onAddClick} className="text-primary block mt-1 text-sm font-medium">Add a title</button>}</div>}
       <div className="relative">
         <div ref={reorder.viewport} className="poster-row-viewport" aria-label={`${title} titles`}>
           <div className="poster-row-track">
@@ -235,14 +235,14 @@ const PosterRow = ({
                       {typeof item.progress === "number" && Number.isFinite(item.progress) && item.progress >= 0 && item.progress <= 100 && !selectionMode && (
                         <div className="absolute bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm p-2">
                           <Progress value={item.progress} className="h-1.5" />
-                          <p className="text-xs text-muted-foreground mt-1">{item.progress}%</p>
+                          <p className="text-sm text-muted-foreground mt-1">{item.progress}%</p>
                         </div>
                       )}
                     </button>
 
                   </div>
                   <div className="flex items-start gap-1 mt-2">
-                    <div className="min-w-0 flex-1 pt-1"><p className="text-xs font-medium leading-snug line-clamp-2">{item.title}</p><p className="text-[10px] text-muted-foreground mt-1">{item.year ? `${item.year} · ` : ""}{item.type === "tv" ? "Series" : "Movie"}</p></div>
+                    <div className="min-w-0 flex-1 pt-1"><p className="text-sm font-medium leading-snug line-clamp-2">{item.title}</p><p className="text-xs text-muted-foreground mt-1">{item.year ? `${item.year} · ` : ""}{item.type === "tv" ? "Series" : "Movie"}</p></div>
                     {!selectionMode && <button aria-label={`Options for ${item.title}`} aria-haspopup="dialog"
                       onClick={event => onMoveRequest ? onMoveRequest(item, event.currentTarget) : setOptions({title:item,anchor:event.currentTarget})}
                       className="-mr-2 -mt-1 flex justify-center items-center text-muted-foreground rounded-full hover:bg-white/5"><MoreHorizontal className="w-4 h-4" /></button>}

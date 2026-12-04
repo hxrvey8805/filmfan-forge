@@ -7,7 +7,7 @@
 .focus-room { display: grid; align-content: start; gap: 1rem; }
 .room-intro-tools { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .focus-room-intro .eyebrow { display: flex; align-items: center; gap: .5rem; color: var(--room-accent, #b1e4d9); }
-.room-style-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .44rem; min-height: 44px; padding: 0 .85rem; border: 1px solid color-mix(in srgb, var(--room-accent, #b1e4d9) 35%, #292527); border-radius: 999px; background: color-mix(in srgb, var(--room-shadow, #292638) 55%, #232125); color: #f4ebe1; font-size: .78rem; font-weight: 600; }
+.room-style-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .44rem; min-height: 44px; padding: 0 .85rem; border: 1px solid color-mix(in srgb, var(--room-accent, #b1e4d9) 35%, #292527); border-radius: 999px; background: color-mix(in srgb, var(--room-shadow, #292638) 55%, #232125); color: #f4ebe1; font-size: 14px; font-weight: 600; }
 .room-style-trigger svg { color: var(--room-accent, #b1e4d9); }
 .room-style-trigger:focus-visible, .room-style-tile:focus-visible { outline: 2px solid #ffdb89; outline-offset: 2px; }
 .room-style-picker { z-index: 70; width: min(21rem, calc(100vw - 24px)); padding: .9rem; border-radius: 18px; background: #211f23; border-color: #514b4d; color: #fcf4e9; box-shadow: 0 12px 40px #0009; max-height: var(--radix-popover-content-available-height); overflow-y: auto; overscroll-behavior: contain; }
@@ -15,8 +15,8 @@
 .room-style-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
 .room-style-tile { display: flex; flex-direction: column; height: 100%; gap: .35rem; align-items: stretch; overflow: hidden; border: 1px solid #4c4648; border-radius: 10px; background: #2a272b; text-align: left; }
 .room-style-tile[aria-pressed=true] { border-color: #f0cf88; background: #393028; }
-.room-style-tile > span:last-child { padding: 0 .42rem .43rem; font-size: .75rem; font-weight: 600; line-height: 1.23; }
-.room-style-default { display: block; font-size: .64rem; font-weight: 500; color: #ddd3c4; }
+.room-style-tile > span:last-child { padding: 0 .42rem .43rem; font-size: 13px; font-weight: 600; line-height: 1.23; }
+.room-style-default { display: block; font-size: 12px; font-weight: 500; color: #ddd3c4; }
 .room-style-picture { position: relative; display: block; }
 .room-style-picture svg { display: block; width: 100%; }
 .room-style-tick { position: absolute; display: grid; place-items: center; right: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: #f6d48f; color: #33251c; box-shadow: 0 1px 3px #0008; }
@@ -25,7 +25,7 @@
   .room-style-trigger:hover, .room-style-tile:hover { border-color: var(--room-accent, #b1e4d9); }
 }
 .focus-room-intro h2 { margin: .2rem 0; font-size: clamp(1.5rem, 5.8vw, 2rem); font-weight: 650; letter-spacing: -.05em; line-height: 1.1; }
-.focus-room-intro > p:last-child, .focus-hint { color: hsl(var(--muted-foreground)); font-size: .84rem; line-height: 1.5; }
+.focus-room-intro > p:last-child, .focus-hint { color: hsl(var(--muted-foreground)); font-size: 14px; line-height: 1.5; }
 .focus-room-card { margin: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--room-accent) 42%, #282429); border-radius: 20px; background: var(--room-shadow); }
 .focus-room[data-room-style=original] .focus-room-card { border-color: #77688280; background: #292638; }
 .focus-room[data-room-style=original] figcaption { background: #252332; }
@@ -42,8 +42,8 @@
 .focus-room-card figcaption { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; background: color-mix(in srgb, var(--room-shadow) 75%, #252327); }
 .focus-room-card figcaption > div { min-width: 0; }
 .focus-room-card figcaption strong { display: block; margin-top: .22rem; font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; }
-.focus-label { display: block; font-size: .64rem; line-height: 1.3; letter-spacing: .13em; text-transform: uppercase; color: var(--room-accent, #cfbfda); font-weight: 600; }
-.focus-format { flex-shrink: 0; font-size: .76rem; color: #e5dcd3; }
+.focus-label { display: block; font-size: 12px; line-height: 1.3; letter-spacing: .13em; text-transform: uppercase; color: var(--room-accent, #cfbfda); font-weight: 600; }
+.focus-format { flex-shrink: 0; font-size: 13px; color: #e5dcd3; }
 .focus-session { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .2rem .1rem 0; }
 .focus-clock { display: block; font-size: 1.65rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; letter-spacing: -.04em; }
 .focus-session-action { display: inline-flex; align-items: center; gap: .55rem; padding: .6rem 1rem; border-radius: 12px; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-size: .87rem; font-weight: 650; }
@@ -64,7 +64,7 @@
 .focus-room:is([data-session=starting],[data-session=active]) .room-shelf-light { opacity: .35; }
 .focus-room:is([data-session=starting],[data-session=active]) .room-lights-down { opacity: .36; }
 .focus-room:is([data-session=starting],[data-session=active]) .room-shade-light { opacity: .28; }
-.focus-hint { font-size: .76rem; }
+.focus-hint { font-size: 14px; }
 @media (prefers-reduced-motion: no-preference) {
   .room-mug-steam path {
     transform-box: fill-box; transform-origin: center bottom;
@@ -170,10 +170,10 @@
 }
 
 .focus-protection { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 0 .65rem; padding: .35rem .85rem; border: 1px solid #ffffff18; border-radius: 15px; background: #202127; }
-.focus-protection-status { display: flex; align-items: center; gap: .5rem; margin: .4rem 0; color: #e2dfeb; font-size: .82rem; font-weight: 600; }
+.focus-protection-status { display: flex; align-items: center; gap: .5rem; margin: .4rem 0; color: #e2dfeb; font-size: 14px; font-weight: 600; }
 .focus-protection-status svg { flex-shrink: 0; color: var(--room-accent, #a5e0cf); }
 .focus-protection-actions { display: flex; gap: .9rem; flex-wrap: wrap; }
-.focus-protection-actions button { min-height: 44px; color: var(--room-accent, #a5e0cf); font-size: .82rem; text-decoration: underline; text-underline-offset: 3px; }
+.focus-protection-actions button { min-height: 44px; color: var(--room-accent, #a5e0cf); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .focus-protection-actions button:disabled { opacity: .55; }
 
 /* Only the cord's small touch target captures a drag; the rest of the room keeps normal gestures. */

@@ -118,7 +118,7 @@ All colors MUST be HSL.
   .brand-mark { @apply w-9 h-9 rounded-xl; }
   .nav-destination { @apply flex flex-col items-center gap-1 min-w-[88px] py-1 rounded-xl transition-colors; }
   .screen-heading { @apply text-[28px] sm:text-4xl leading-[1.15] font-semibold tracking-[-0.045em]; }
-  .eyebrow { @apply text-[10px] uppercase tracking-[0.18em] font-medium text-muted-foreground; }
+  .eyebrow { @apply text-xs uppercase tracking-[0.18em] font-medium text-muted-foreground; }
   .library-search { min-height: 52px; }
   .watching-feature { background: #20211e; }
   .destination-card { @apply text-left rounded-2xl border border-white/10 bg-card p-5; }
@@ -145,19 +145,19 @@ All colors MUST be HSL.
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
   border: 1px solid hsl(var(--foreground) / .16); border-radius: 100px; color: hsl(var(--foreground));
 }
-.home-search { padding: 0 .8rem; background: hsl(var(--card)); font-size: .8rem; }
+.home-search { padding: 0 .8rem; background: hsl(var(--card)); font-size: 14px; }
 .watch-spotlight {
   position: relative; isolation: isolate; overflow: hidden; border-radius: 22px;
   border: 1px solid hsl(var(--accent) / .23); padding: .7rem 1rem .85rem;
   background: radial-gradient(ellipse at 100% 12%, hsl(var(--accent) / .2), transparent 68%), linear-gradient(135deg,hsl(220 24% 14%),hsl(220 20% 10%));
 }
-.spotlight-label, .spotlight-counter { font-size: .67rem; letter-spacing: .14em; font-weight: 650; }
+.spotlight-label, .spotlight-counter { font-size: 12px; letter-spacing: .14em; font-weight: 650; }
 .spotlight-label { display: flex; align-items: center; gap: .55rem; text-transform: uppercase; color: hsl(var(--primary)); }
 .spotlight-label span { height: 7px; width: 7px; border-radius: 50%; background: currentColor; }
 .spotlight-counter { font-variant-numeric: tabular-nums; color: hsl(210 40% 91%); }
 .spotlight-counter i { font-style: normal; color: hsl(215 20% 70%); margin: 0 .12em; }
 .spotlight-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(72px, 23vw, 116px); align-items: center; gap: 1rem; padding: .65rem .2rem .7rem 0; }
-.spotlight-meta { color: hsl(215 20% 79%); font-size: .78rem; }
+.spotlight-meta { color: hsl(215 20% 79%); font-size: 14px; }
 .spotlight-body h2 { margin-top: .4rem; font-size: clamp(1.65rem, 5vw, 2.75rem); line-height: 1.08; font-weight: 650; letter-spacing: -.045em; overflow-wrap: anywhere; }
 .spotlight-poster { aspect-ratio: 2/3; border-radius: 5px; padding: 2px; background: hsl(210 18% 65%); box-shadow: 0 8px 18px #0005; transform: rotate(3deg); }
 .poster-artwork { width: 100%; height: 100%; position: relative; overflow: hidden; display: grid; place-items: center; border-radius: inherit;
@@ -176,13 +176,13 @@ All colors MUST be HSL.
 .spotlight-sprite { width: clamp(78px, 23vw, 98px); flex-shrink: 0; }
 .spotlight-invite { display: grid; gap: .18rem; min-width: 0; flex: 1; }
 .spotlight-invite strong { font-size: 1rem; font-weight: 650; line-height: 1.15; letter-spacing: -.025em; }
-.spotlight-invite small { color: #b3d9d3; font-size: .72rem; line-height: 1.25; }
+.spotlight-invite small { color: #b3d9d3; font-size: 13px; line-height: 1.25; }
 .spotlight-launch { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .spotlight-empty { display: block; max-width: 32rem; padding-block: 1.1rem; }
 .spotlight-empty .spotlight-meta { margin-top: .5rem; }
 .home-library { padding-top: .45rem; }
 .library-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); width: 100%; height: auto; margin-top: .85rem; padding: 3px; background: hsl(var(--card)); border: 1px solid hsl(var(--foreground) / .09); border-radius: 14px; }
-.library-tab { min-width: 0; min-height: 44px; padding: .4rem .15rem; font-size: clamp(.66rem, 3vw, .83rem); border-radius: 10px; }
+.library-tab { min-width: 0; min-height: 44px; padding: .4rem .15rem; font-size: clamp(12px, 3.2vw, 14px); border-radius: 10px; }
 .library-tabs .library-tab[data-state=active] { background: #393628; color: #ffda72; box-shadow: inset 0 0 0 1px #d2b35b38; }
 @media (min-width: 640px) {
   .watch-spotlight { padding: 1.2rem 1.65rem; }
