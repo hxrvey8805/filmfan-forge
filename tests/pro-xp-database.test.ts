@@ -30,6 +30,7 @@ beforeAll(async()=>{
     '20251126204536_add_pack_tier','20261112160000_smart_list_interpreter','20261113200000_pro_xp_collections',
     '20261114120000_companion_spending_safeguards','20261116100000_private_grant_tier_rollout','20261121150000_game_connection_recheck','20261121170000_daily_skin_rewards','20261122220000_six_card_pack_catalogue','20261124180000_pack_catalogue_v2','20261124190000_random_skin_redemption','20261127120000_xp_collection_strategy','20261129220000_focus_session_rewards'])await pg.exec(migration(name));
   await pg.exec(migration('20261204190000_actor_connect_open_paths'));
+  await pg.exec(migration('20261204230000_actor_connect_replace_abandoned_game'));
 });
 
 afterAll(()=>pg.close());
@@ -73,6 +74,43 @@ it('Free gets one game start per UTC day even after abandon; a retry does not co
  const id=randomUUID();await call('start_cinegeek_game',[id,1,2]);await call('start_cinegeek_game',[id,1,2]);expect((await access()).gamesRemaining).toBe(0);
  await call('end_cinegeek_game',[id]);await expect(call('start_cinegeek_game',[randomUUID(),1,2])).rejects.toThrow('free game');
  await pg.query("UPDATE cinegeek_games SET started_at=now()-interval '1 day' WHERE id=$1",[id]);expect((await access()).gamesRemaining).toBe(1);
+});
+it('a new Pro round ends only that account’s abandoned playing round and keeps retries idempotent',async()=>{
+ await pro();const first=randomUUID(),next=randomUUID(),other=randomUUID(),otherGame=randomUUID();
+ await pg.query('INSERT INTO auth.users VALUES($1)',[other]);
+ await call('start_cinegeek_game',[otherGame,3,4],'authenticated',other);
+ await call('start_cinegeek_game',[first,1,2]);
+ const started=await call('start_cinegeek_game',[next,5,6]);
+ expect(started.status).toBe('playing');
+ expect(await call('start_cinegeek_game',[next,5,6])).toEqual(started);
+ expect((await pg.query('SELECT status,awarded FROM cinegeek_games WHERE id=$1',[first])).rows[0]).toEqual({status:'lost',awarded:0});
+ expect(await call('cinegeek_game_access',[user,first],'service_role')).toBe(false);
+ expect((await call('claim_cinegeek_win',[user,first,'[1,2,3]',randomUUID()],'service_role')).status).toBe('lost');
+ expect((await pg.query('SELECT status FROM cinegeek_games WHERE id=$1',[otherGame])).rows[0].status).toBe('playing');
+ expect((await access()).xp).toBe(0);
+});
+it('a refused Free start or invalid pair leaves the existing round intact',async()=>{
+ const first=randomUUID();await call('start_cinegeek_game',[first,1,2]);
+ await expect(call('start_cinegeek_game',[randomUUID(),3,4])).rejects.toThrow('free game');
+ expect((await pg.query('SELECT status FROM cinegeek_games WHERE id=$1',[first])).rows[0].status).toBe('playing');
+ await pro();await expect(call('start_cinegeek_game',[randomUUID(),3,3])).rejects.toThrow();
+ expect((await pg.query('SELECT status FROM cinegeek_games WHERE id=$1',[first])).rows[0].status).toBe('playing');
+});
+it('starting another round preserves an already submitted result and its single reward',async()=>{
+ await pro();const first=randomUUID(),token=randomUUID();await call('start_cinegeek_game',[first,1,2]);
+ await call('claim_cinegeek_win',[user,first,'[1,2,3]',token],'service_role');
+ await call('start_cinegeek_game',[randomUUID(),3,4]);
+ expect((await pg.query('SELECT status FROM cinegeek_games WHERE id=$1',[first])).rows[0].status).toBe('verifying');
+ expect(await call('finish_cinegeek_win',[user,first,token,true],'service_role')).toEqual({won:true,xp:75});
+ expect(await call('finish_cinegeek_win',[user,first,token,true],'service_role')).toEqual({won:true,xp:75});
+ expect((await access()).xp).toBe(75);
+});
+it('a new round cannot reuse another account’s game ID or expose the active-game override anonymously',async()=>{
+ await pro();const first=randomUUID(),other=randomUUID();await call('start_cinegeek_game',[first,1,2]);
+ await pg.query('INSERT INTO auth.users VALUES($1)',[other]);
+ await expect(call('start_cinegeek_game',[first,1,2],'authenticated',other)).rejects.toThrow('Game already used');
+ await expect(call('start_cinegeek_game',[randomUUID(),3,4],'anon')).rejects.toThrow('permission');
+ expect((await pg.query('SELECT status FROM cinegeek_games WHERE id=$1',[first])).rows[0].status).toBe('playing');
 });
 it.each(['monthly','annual'])('%s wins are verified, idempotent, capped and earn only one daily spin',async plan=>{
  await pro(plan);const first=await win();expect(first.result).toEqual({won:true,xp:75});
