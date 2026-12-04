@@ -5,9 +5,10 @@ import { needsOnboarding } from '@/lib/onboarding';
 
 export function NewAccountGate({ children }: { children: ReactNode }) {
   const viewer = useViewerSession(), location = useLocation();
-  // Only accounts explicitly enrolled at signup enter the tour. Existing
-  // accounts and installs are never classified as new based on local storage.
-  if (needsOnboarding(viewer) && ['/', '/dashboard', '/companion'].includes(location.pathname)) {
+  // Guests may return to the welcome screen to choose existing-account sign-in.
+  // Protected app routes still require the tour; no session or draft is cleared.
+  const guestWelcome = viewer?.is_anonymous && location.pathname === '/';
+  if (!guestWelcome && needsOnboarding(viewer) && ['/', '/dashboard', '/companion'].includes(location.pathname)) {
     return <Navigate to="/onboarding" replace />;
   }
   return children;

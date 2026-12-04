@@ -23,6 +23,7 @@
 .onboarding-primary:active { transform: scale(.985); filter: brightness(.95); }
 .onboarding-primary:disabled { opacity: .6; }
 .onboarding-subtle { display: block; min-height: 44px; width: 100%; font-size: 13px; color: var(--onboarding-muted); margin-top: 6px; }
+.onboarding-sign-in { display: flex; align-items: center; justify-content: center; text-align: center; }
 .free-option { color: var(--onboarding-text); }
 .onboarding-secondary-actions { display: flex; align-items: center; gap: 12px; }
 .onboarding-secondary-actions .onboarding-subtle { flex: 1; min-width: 0; width: auto; }

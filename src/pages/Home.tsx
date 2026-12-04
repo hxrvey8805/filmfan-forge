@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { startGuestSession } from '@/lib/guest-session';
+import { needsOnboarding } from '@/lib/onboarding';
 import { GeekAvatar } from "@/components/GeekAvatar";
 import { ContentLoading } from "@/components/ContentLoading";
 import { useViewerSession } from "@/hooks/use-viewer-session";
@@ -19,7 +20,9 @@ export default function Home() {
     finally { starting.current = false; setBusy(false); }
   }
   if (viewer === undefined) return <ContentLoading />;
-  if (viewer) return <Navigate to="/dashboard" replace />;
+  // An unfinished guest can return here to choose existing-account sign-in.
+  // Keep the guest identity and draft intact if they choose Get started again.
+  if (viewer && !(viewer.is_anonymous && needsOnboarding(viewer))) return <Navigate to="/dashboard" replace />;
 
   return <main className="welcome-screen">
     <div className="welcome-content">
