@@ -31,14 +31,15 @@ it.each([true,false])('uses the actual library for a %s guest flag, persists act
  await act(async()=>fireEvent.click(within(screen.getByRole('dialog',{name:'Pick 100'})).getByRole('button',{name:'Add to Watched'})));
  const rows=(await preview.from('user_titles').select().eq('user_id',user.id).eq('title_id',100)).data;
  expect(rows).toHaveLength(1);expect(rows[0].list_type).toBe('watched');
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Undo'})));
- expect((await preview.from('user_titles').select().eq('user_id',user.id).eq('title_id',100)).data).toHaveLength(0);
- expect(screen.getByRole('button',{name:'Open Pick 100'})).toBeTruthy();
- expect(localStorage.getItem(`cinegeek.picked.v1.${user.id}.shown.v1`)).toContain('Pick 100');
+ expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
+ expect(document.querySelector('.picked-feedback')).toBeNull();
+ expect(within(screen.getByLabelText('Recommendations titles')).queryByRole('button',{name:'Open Pick 100'})).toBeNull();
+ expect(localStorage.getItem(`cinegeek.picked.v1.${user.id}.shown.v1`)).toContain('Pick 101');
  expect(localStorage.getItem(`cinegeek.picked.v1.${guest?'registered-library':'guest-library'}.shown.v1`)).toBeNull();
  // Another device changes the saved library while Home is in the background.
  await add(4,'favourite');invoke.mockClear();now+=61_000;
  await act(async()=>fireEvent.focus(window));
  expect(invoke.mock.calls.some(([name,opts])=>name==='title-recommendations'&&opts?.body?.id===4)).toBe(true);
- expect(screen.getByRole('button',{name:'Open Pick 100'})).toBeTruthy();
+ expect(within(screen.getByLabelText('Recommendations titles')).queryByRole('button',{name:'Open Pick 100'})).toBeNull();
+ expect((await preview.from('user_titles').select().eq('user_id',user.id).eq('title_id',100)).data).toHaveLength(1);
 });

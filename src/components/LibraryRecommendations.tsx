@@ -51,9 +51,8 @@ export function LibraryRecommendations({ viewer, favourites, watchlist, library,
     return () => {window.removeEventListener(listChangeEvent,read);window.removeEventListener('storage',read);};
   },[viewer]);
   async function save(title:LibraryTitle, shelf:'watchlist'|'watched') {
-    const undo=await saveRecommendedTitle(viewer,title,shelf);
+    await saveRecommendedTitle(viewer,title,shelf);
     await onRefresh();
-    return async()=>{await undo();await onRefresh();};
   }
 
   return <PickedForYou key={viewer} storageKey={`${storagePrefix}.${viewer}`}

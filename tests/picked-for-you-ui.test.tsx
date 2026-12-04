@@ -29,48 +29,50 @@ it('shows up to twenty directly in the row and opens the last title without a Se
  fireEvent.click(within(row).getByRole('button',{name:'Open Film 29'}));
  expect(open).toHaveBeenCalledWith(t(29));expect(screen.queryByRole('dialog')).toBeNull();
 });
-it('replaces a dismissed title, remembers it on remount and Undo restores it',async()=>{
+it('replaces a dismissed title and remembers it on remount without a confirmation popup',async()=>{
  const rendered=render(view());
  fireEvent.click(within(await menu(10)).getByRole('button',{name:'Not interested'}));
  expect(screen.queryByRole('button',{name:'Open Film 10'})).toBeNull();
  expect(screen.getByRole('button',{name:'Open Film 30'})).toBeTruthy();
  expect(screen.getAllByRole('button',{name:/^Open Film/})).toHaveLength(20);
  expect(JSON.parse(localStorage.getItem(key)!)).toEqual(['movie:10']);
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Undo'})));
- expect(screen.getByRole('button',{name:'Open Film 10'})).toBeTruthy();
- fireEvent.click(within(await menu(10)).getByRole('button',{name:'Not interested'}));
+ expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
+ expect(screen.queryByText('Hidden “Film 10”')).toBeNull();
  rendered.unmount();render(view());expect(screen.queryByRole('button',{name:'Open Film 10'})).toBeNull();
 });
-it('saves and replaces only after success, and Undo invokes the exact save reversal',async()=>{
+it('saves and replaces after success without a confirmation popup',async()=>{
  render(view());fireEvent.click(within(await menu(10)).getByRole('button',{name:'Add to Watchlist'}));
  await act(async()=>{});expect(save).toHaveBeenCalledWith(t(10),'watchlist');
  expect(screen.queryByRole('button',{name:'Open Film 10'})).toBeNull();
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Undo'})));
- expect(undoSave).toHaveBeenCalledTimes(1);expect(screen.getByRole('button',{name:'Open Film 10'})).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
+ expect(screen.queryByText('Added “Film 10” to Watchlist')).toBeNull();
+ expect(undoSave).not.toHaveBeenCalled();
 });
 it('does not remove a suggestion after a failed save or offer a false Undo',async()=>{
  save.mockRejectedValueOnce(Error('Offline'));const error=vi.spyOn(toast,'error');render(view());
  fireEvent.click(within(await menu(10)).getByRole('button',{name:'Add to Watchlist'}));await act(async()=>{});
  expect(screen.getByRole('button',{name:'Open Film 10'})).toBeTruthy();expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();expect(error).toHaveBeenCalled();
 });
-it('keeps a failed Undo available and prevents repeated saves during an outstanding request',async()=>{
+it('prevents repeated saves during an outstanding request and re-enables actions after success',async()=>{
  let finish!:(value:typeof undoSave)=>void;save.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
  render(view());fireEvent.click(within(await menu(10)).getByRole('button',{name:'Add to Watchlist'}));
  expect((screen.getByRole('button',{name:'Options for Film 11'}) as HTMLButtonElement).disabled).toBe(true);
- await act(async()=>finish(undoSave));undoSave.mockRejectedValueOnce(Error('Offline'));vi.spyOn(toast,'error');
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Undo'})));
- expect(screen.queryByRole('button',{name:'Open Film 10'})).toBeNull();expect(screen.getByRole('button',{name:'Undo'})).toBeTruthy();
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Undo'})));
  expect(screen.getByRole('button',{name:'Open Film 10'})).toBeTruthy();
+ await act(async()=>finish(undoSave));
+ expect(screen.queryByRole('button',{name:'Open Film 10'})).toBeNull();
+ expect((screen.getByRole('button',{name:'Options for Film 11'}) as HTMLButtonElement).disabled).toBe(false);
+ expect(save).toHaveBeenCalledTimes(1);
+ expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
 });
-it('excludes saved titles and clears its brief confirmation after ten seconds',async()=>{
+it('excludes saved titles and hides another title without a popup',async()=>{
  render(view([t(10)]));expect(screen.queryByRole('button',{name:'Open Film 10'})).toBeNull();
- const m=await menu(11);vi.useFakeTimers();fireEvent.click(within(m).getByRole('button',{name:'Not interested'}));
- expect(screen.getByRole('button',{name:'Undo'})).toBeTruthy();
- act(()=>vi.advanceTimersByTime(10000));expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
+ fireEvent.click(within(await menu(11)).getByRole('button',{name:'Not interested'}));
+ expect(screen.queryByRole('button',{name:'Open Film 11'})).toBeNull();
+ expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
+ expect(document.querySelector('.picked-feedback')).toBeNull();
 });
 
-it('saves the twentieth title to Watched through the shared panel, backfills and supports Undo',async()=>{
+it('saves the twentieth title to Watched through the shared panel, backfills without a confirmation popup',async()=>{
  render(view());
  const m=await menu(29);
  expect(m.classList.contains('move-title-panel')).toBe(true);
@@ -79,10 +81,9 @@ it('saves the twentieth title to Watched through the shared panel, backfills and
  expect(save).toHaveBeenCalledWith(t(29),'watched');
  expect(screen.queryByRole('button',{name:'Open Film 29'})).toBeNull();
  expect(screen.getByRole('button',{name:'Open Film 30'})).toBeTruthy();
- expect(screen.getAllByRole('status').some(node=>node.textContent?.includes('to Watched'))).toBe(true);
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Undo'})));
- expect(undoSave).toHaveBeenCalledTimes(1);
- expect(screen.getByRole('button',{name:'Open Film 29'})).toBeTruthy();
+ expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
+ expect(screen.queryByText('Added “Film 29” to Watched')).toBeNull();
+ expect(undoSave).not.toHaveBeenCalled();
 });
 
 it('uses the library filter and saves a filtered reorder without moving hidden TV positions',async()=>{
@@ -132,8 +133,8 @@ it('keeps unsaved picks and their order across Home remount and a changed feed, 
  fireEvent.click(within(await menu(10)).getByRole('button',{name:'Not interested'}));
  expect(screen.getByRole('button',{name:'Open Film 100'})).toBeTruthy();
  expect(screen.getAllByRole('button',{name:/^Open Film/})).toHaveLength(20);
- await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Undo'})));
- expect(screen.getAllByRole('button',{name:/^Open Film/}).map(el=>el.getAttribute('aria-label'))).toEqual(before);
+ expect(screen.queryByRole('button',{name:'Undo'})).toBeNull();
+ expect(screen.queryByRole('button',{name:'Open Film 10'})).toBeNull();
 });
 
 it('preserves picks when the refresh fails and keeps movie/TV identities separate',()=>{
