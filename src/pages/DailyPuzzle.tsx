@@ -1,5 +1,6 @@
 import { useProAccess } from "@/hooks/use-pro-access";
-import { accountChanged } from "@/lib/pro-access";
+import { accountChanged, type ProAccess } from "@/lib/pro-access";
+import { actorRoundDay, readActorRound, saveActorRound, type ActorRound } from '@/lib/actor-connect-round';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { tierRpc } from '@/lib/tier-rpc';
@@ -37,11 +38,16 @@ type PathStep = {
   image: string;
 };
 
-type GameState = 'loading' | 'unavailable' | 'ready' | 'playing' | 'checking' | 'won' | 'rejected';
+type GameState = 'loading' | 'unavailable' | 'ready' | 'playing' | 'checking' | 'won' | 'rejected' | 'exhausted';
 type ViewMode = 'filmography' | 'cast';
 type FilmographyFilter = 'movies' | 'tv';
 
 const DailyPuzzle = () => {
+  const access=useProAccess();
+  return access ? <ActorConnectGame key={access.userId} access={access}/> : <div className="flex items-center justify-center min-h-[400px]"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
+};
+
+const ActorConnectGame = ({access}:{access:ProAccess}) => {
   const pairRef = useRef<HTMLDivElement>(null);
   const [gameState, setGameState] = useState<GameState>('loading');
   const [startActor, setStartActor] = useState<Actor | null>(null);
@@ -62,7 +68,11 @@ const DailyPuzzle = () => {
   const loadId = useRef(0);
   const backCredit = useRef<string | null>(null);
   const { toast } = useToast();
-  const access=useProAccess();
+  const savedRound=useRef<ActorRound|null>(null);
+  const pairRequest=useRef(0);
+  const pairBusy=useRef(false);
+  const startBusy=useRef(false);
+  const mounted=useRef(true);
   const gameId=useRef<string|null>(null);
   const [starting,setStarting]=useState(false);
   const [resultError,setResultError]=useState('');
@@ -78,27 +88,43 @@ const DailyPuzzle = () => {
     backCredit.current = null;
   }, [viewMode]);
 
-  useEffect(() => { void loadRandomActors(); }, []);
+  useEffect(() => {
+    mounted.current=true;
+    const saved=readActorRound(access.userId);
+    savedRound.current=saved;
+    if(saved){
+      setStartActor(saved.actors[0]);setTargetActor(saved.actors[1]);setRandomizeCount(saved.choicesUsed);
+      gameId.current=saved.gameId;
+    }
+    if(access.plan==='free'&&(access.gamesRemaining===0||saved?.spent))setGameState('exhausted');
+    else if(saved&&!saved.spent)setGameState('ready');
+    else void loadRandomActors(true);
+    return()=>{mounted.current=false;++pairRequest.current;pairBusy.current=false;++loadId.current;};
+  }, []);
+
+  useEffect(()=>{
+    if(gameState==='ready'&&access.plan==='free'&&access.gamesRemaining===0)setGameState('exhausted');
+    // The access provider refreshes on foregrounding and each minute. A new
+    // server-confirmed UTC day unlocks the picker without restarting the app.
+    if(gameState==='exhausted'&&(access.plan!=='free'||access.gamesRemaining===1)&&
+      (access.plan!=='free'||savedRound.current?.day!==actorRoundDay()))void loadRandomActors(true);
+  },[access.plan,access.gamesRemaining,gameState]);
 
   // The display follows the server deadline, including time spent backgrounded.
   useEffect(()=>{
     if(gameState!=='playing')return;
     const tick=()=>{const seconds=Math.max(0,Math.ceil(((expiry.current??Date.now())-Date.now())/1000));setTimeLeft(seconds);
-      if(seconds===0){setGameState('ready');window.dispatchEvent(new CustomEvent('gameStateChange',{detail:'ready'}));accountChanged();toast({title:"Time’s up",description:"This round has ended."});}};
+      if(seconds===0){resetGame(true);accountChanged();toast({title:"Time’s up",description:"This round has ended."});}};
     const timer=window.setInterval(tick,500);tick();return()=>clearInterval(timer);
   },[gameState]);
 
-  const loadRandomActors = async () => {
-    // Check if randomize limit reached
-    if (randomizeCount >= 3) {
-      toast({
-        title: "Randomize limit reached",
-        description: "You've used all 3 randomizes. Start the game to continue!",
-        variant: "destructive"
-      });
-      return;
-    }
-
+  const loadRandomActors = async (newRound=false) => {
+    const previous=savedRound.current?.day===actorRoundDay()?savedRound.current:null;
+    if(access.plan==='free'&&(access.gamesRemaining===0||previous?.spent)){setGameState('exhausted');return;}
+    const count=newRound||previous?.spent?0:previous?.choicesUsed??0;
+    if(count>=3||pairBusy.current||startBusy.current)return;
+    const request=++pairRequest.current;
+    pairBusy.current=true;
     setIsRandomizing(true);
     try {
       const { data, error } = await supabase.functions.invoke('actor-connect', {
@@ -107,35 +133,24 @@ const DailyPuzzle = () => {
 
       if (error || data?.actors?.length !== 2) throw error ?? new Error('No playable actor pair');
       
-      const newCount = randomizeCount + 1;
-      
-      // Small delay for smooth transition
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
+      if(!mounted.current||request!==pairRequest.current)return;
+      const next:ActorRound={day:actorRoundDay(),choicesUsed:count+1,actors:[data.actors[0],data.actors[1]],gameId:null,spent:false};
+      saveActorRound(access.userId,next);savedRound.current=next;
       gameId.current=null;
       setStartActor(data.actors[0]);
       setTargetActor(data.actors[1]);
       setGameState('ready');
-      setRandomizeCount(newCount);
-      // Persist to avoid auto-randomizing on navigation
-      localStorage.setItem('dp_startActor', JSON.stringify(data.actors[0]));
-      localStorage.setItem('dp_targetActor', JSON.stringify(data.actors[1]));
-      localStorage.setItem('dp_randomizeCount', newCount.toString());
-      
-      // Small delay before hiding loading state
-      setTimeout(() => {
-        setIsRandomizing(false);
-      }, 200);
+      setRandomizeCount(next.choicesUsed);
     } catch (error) {
+      if(!mounted.current||request!==pairRequest.current)return;
       console.error('Error loading actors:', error);
-      setGameState(startActor && targetActor ? 'ready' : 'unavailable');
-      setIsRandomizing(false);
+      setGameState(!newRound&&!previous?.spent&&startActor&&targetActor?'ready':'unavailable');
       toast({
         title: "Error",
         description: "Failed to load actors. Please try again.",
         variant: "destructive"
       });
-    }
+    }finally{if(mounted.current&&request===pairRequest.current){pairBusy.current=false;setIsRandomizing(false);}}
   };
 
   const shufflePair = () => {
@@ -152,21 +167,31 @@ const DailyPuzzle = () => {
   };
 
   const startGame = async () => {
-    if(!startActor||!targetActor||starting||!access)return;
+    if(!startActor||!targetActor||startBusy.current||pairBusy.current||gameState!=='ready')return;
+    if(access.plan==='free'&&(access.gamesRemaining===0||savedRound.current?.spent)){setGameState('exhausted');return;}
+    startBusy.current=true;
     setStarting(true);
     const id=gameId.current??crypto.randomUUID();gameId.current=id;
     try{
+      const pending:ActorRound={day:actorRoundDay(),choicesUsed:savedRound.current?.day===actorRoundDay()?randomizeCount:1,
+        actors:[startActor,targetActor],gameId:id,spent:false};
+      saveActorRound(access.userId,pending);savedRound.current=pending;
       const {data,error}=await tierRpc('start_cinegeek_game',{p_game:id,p_start:startActor.id,p_target:targetActor.id});
-      if(error)throw new Error(error.message);
+      if(error){
+        if(error.message.includes('free game is used')){if(mounted.current)setGameState('exhausted');accountChanged();return;}
+        throw new Error(error.message);
+      }
+      const spent={...pending,spent:true};saveActorRound(access.userId,spent);savedRound.current=spent;
+      if(!mounted.current)return;
       const game=data as {expires_at:string;status:string};
-      if(game.status!=='playing'||Date.parse(game.expires_at)<=Date.now()){gameId.current=null;throw new Error('That round has ended. Start a new game.');}
+      if(game.status!=='playing'||Date.parse(game.expires_at)<=Date.now()){resetGame(true);accountChanged();return;}
       expiry.current=Date.parse(game.expires_at);setTimeLeft(Math.max(0,Math.ceil((expiry.current-Date.now())/1000)));
-      setGameStartTime(Date.now());setRandomizeCount(0);setResultError('');setReward(0);frozenPath.current=null;
+      setGameStartTime(Date.now());setResultError('');setReward(0);frozenPath.current=null;
       setGameState('playing');window.dispatchEvent(new CustomEvent('gameStateChange',{detail:'playing'}));accountChanged();
       setCurrentActor(startActor);setPath([{type:'actor',id:startActor.id,name:startActor.name,image:startActor.profilePath}]);
       await loadFilmography(startActor.id);
-    }catch(e){toast({variant:'destructive',title:'Couldn’t start this game',description:e instanceof Error?e.message:'Try again to check this same round.'});}
-    finally{setStarting(false);}
+    }catch(e){if(mounted.current)toast({variant:'destructive',title:'Couldn’t start this game',description:e instanceof Error?e.message:'Try again to check this same round.'});}
+    finally{startBusy.current=false;if(mounted.current)setStarting(false);}
   };
 
   const loadFilmography = async (actorId: number) => {
@@ -296,10 +321,12 @@ const DailyPuzzle = () => {
     }finally{actionBusy.current=false;}
   };
 
-  const resetGame = () => {
+  const resetGame = (newPair=false) => {
+    startBusy.current=false;setStarting(false);
     if(gameId.current)void tierRpc('end_cinegeek_game',{p_game:gameId.current});
     gameId.current=null;frozenPath.current=null;setResultError('');
-    setGameState('ready');
+    const exhausted=access.plan==='free';
+    setGameState(exhausted?'exhausted':'ready');
     // Dispatch game state change event
     window.dispatchEvent(new CustomEvent('gameStateChange', { detail: 'ready' }));
     
@@ -310,8 +337,13 @@ const DailyPuzzle = () => {
     setViewMode('filmography');
     setTimeLeft(120);
     setGameStartTime(null);
-    setRandomizeCount(0);
-    localStorage.removeItem('dp_randomizeCount');
+    if(!exhausted){
+      if(newPair){setGameState('loading');void loadRandomActors(true);}
+      else if(startActor&&targetActor){
+        const next:ActorRound={day:actorRoundDay(),choicesUsed:1,actors:[startActor,targetActor],gameId:null,spent:false};
+        saveActorRound(access.userId,next);savedRound.current=next;setRandomizeCount(1);
+      }
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -330,9 +362,15 @@ const DailyPuzzle = () => {
   if (gameState === 'unavailable') {
     return <Card className="p-6 space-y-4"><h1 className="text-xl font-semibold">Actor Connect</h1>
       <p>We couldn’t load a pair of actors for this round.</p>
-      <Button disabled={isRandomizing} onClick={loadRandomActors}>Try again</Button>
+      <Button disabled={isRandomizing} onClick={()=>void loadRandomActors()}>Try again</Button>
     </Card>;
   }
+  if(gameState==='exhausted')return <div className="max-w-4xl mx-auto space-y-5 animate-fade-in pb-4">
+    <header className="play-subhead"><p className="arcade-kicker"><i /> CineGeek Arcade</p><h1>Actor Connect</h1></header>
+    <div className="play-panel space-y-3" role="status"><h2 className="play-section-title">Today’s game is played</h2>
+      <p className="play-muted">Come back tomorrow for a new connection. Your free game resets at midnight UTC.</p>
+    </div>
+  </div>;
 
   // Strengthen filtering on client as well to ensure only movies/TV and exclude talk/news/etc.
   const TALK_TITLE_RE = /(Tonight|Talk|Late|Kimmel|Norton|Clarkson|Ellen|View|Awards|Wetten|Parkinson|Skavlan|Golden\s?Globes?|Oscars?|Graham Norton|Kelly Clarkson|Jimmy Kimmel|The Tonight Show|The View|Live!|Variety|Actors on Actors)/i;
@@ -454,8 +492,8 @@ const DailyPuzzle = () => {
         </Card>
       )}
 
-      {gameState==='checking'&&<div className="play-panel" role="status"><strong>{isLoading?'Checking your connection…':'Couldn’t finish checking'}</strong>{resultError&&<p className="text-sm mt-2">{resultError}</p>}<Button className="mt-3" disabled={isLoading} onClick={()=>void submitWin()}>Retry verification</Button><Button variant="ghost" disabled={isLoading} onClick={resetGame}>Leave result</Button></div>}
-      {gameState==='rejected'&&<div className="play-panel" role="status"><strong>Connection not confirmed</strong><p className="text-sm text-muted-foreground mt-2">{resultError}</p><Button className="mt-4" onClick={resetGame}>Back to game</Button></div>}
+      {gameState==='checking'&&<div className="play-panel" role="status"><strong>{isLoading?'Checking your connection…':'Couldn’t finish checking'}</strong>{resultError&&<p className="text-sm mt-2">{resultError}</p>}<Button className="mt-3" disabled={isLoading} onClick={()=>void submitWin()}>Retry verification</Button><Button variant="ghost" disabled={isLoading} onClick={()=>resetGame()}>Leave result</Button></div>}
+      {gameState==='rejected'&&<div className="play-panel" role="status"><strong>Connection not confirmed</strong><p className="text-sm text-muted-foreground mt-2">{resultError}</p><Button className="mt-4" onClick={()=>resetGame()}>Back to game</Button></div>}
       {gameState==='won'&&<p className="text-primary">{reward} XP earned</p>}
       {gameState==='won'&&<DailyReward/>}
       {gameState==='ready'&&<p className="text-sm text-muted-foreground">{access?.plan==='free'?`${access.gamesRemaining??0} free game remaining today · resets at midnight UTC`:'Pro · unlimited games, up to 225 XP earned daily'}</p>}
@@ -470,25 +508,21 @@ const DailyPuzzle = () => {
       {gameState === 'won' && (
         <div className="flex gap-3 px-1">
           <Button 
-            onClick={resetGame}
+            onClick={()=>resetGame()}
             variant="outline"
             size="lg"
             className="flex-1 min-h-[52px]"
           >
             <RotateCcw className="mr-2 h-5 w-5" />
-            Retry
+            {access.plan==='free'?'Done':'Retry'}
           </Button>
-          <Button 
-            onClick={() => {
-              resetGame();setGameState('loading');
-              window.dispatchEvent(new CustomEvent('gameStateChange', { detail: 'loading' }));
-              loadRandomActors();
-            }}
+          {access.plan!=='free'&&<Button
+            onClick={()=>resetGame(true)}
             size="lg"
             className="flex-1 bg-gradient-to-r from-primary to-accent hover:opacity-90 min-h-[52px]"
           >
             New Game
-          </Button>
+          </Button>}
         </div>
       )}
 

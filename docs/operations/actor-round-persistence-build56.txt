@@ -1,0 +1,37 @@
+Actor Connect round persistence — build 56
+
+Free remains one played game per UTC day, with three pair choices beforehand
+(the first pair plus two shuffles). The picker now restores its actors and count
+on this account/device/day. Starting records the same request ID before the RPC
+and marks the pair spent after acceptance. Returning after a played Free round
+shows the daily limit, without fetching fresh actors. The server's daily quota
+still applies even without device storage. Pro remains unlimited, with a fresh
+picker after leaving a played round. Existing result verification is unchanged.
+
+Backend prerequisite: apply only
+supabase/migrations/20261204230000_actor_connect_replace_abandoned_game.sql
+SHA-256 55f9842b39ee0e91bec8819302605962f9bb2f27e3b2a09f69952eddb007cf9d
+The guarded migration replaces the active-game exception inside the existing
+start_cinegeek_game RPC with an account-scoped update of playing rounds to lost.
+The existing wallet lock, Free quota, request identity, deadlines and ACLs stay
+in place. Invalid/refused starts roll back the update. Verifying/won rounds and
+other accounts are untouched. No edge deployment or generated-type changes.
+
+Before applying, snapshot the live start_cinegeek_game(uuid,integer,integer)
+definition, owner, ACL, SECURITY DEFINER and configuration. Abort on unexpected
+guard/source. Apply transactionally; verify the only definition change is the
+specified replacement, and owner/ACL/config/security flags match exactly.
+Save rollback and receipt under docs/operations. Read production-sales and AI
+budget controls before and after: sales remain disabled and all caps unchanged.
+Do not change other functions, grants, secrets, pricing, website publication or
+the App Store submission. The user has paused App Store submission for images.
+
+Validation: 147 related checks passed (144 across eight suites and three added
+expiry tests), including account/day isolation, choice 1/2/3 across remounts,
+spent Free rounds, stale access, server quota rejection, Pro restart, lost
+responses with request-ID reuse, duplicate taps, failed shuffle, Strict Mode,
+timer expiry, invalid paths, late claims, single rewards, abandoned-round
+replacement, other-user isolation and submitted-result preservation.
+Application TypeScript passed. Browser preview confirmed choice 2 survives
+reload, choice 3 remains at zero shuffles after reload, and a fresh session after
+starting the game shows the daily limit. Native export/upload pending.
