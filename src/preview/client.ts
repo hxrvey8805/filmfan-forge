@@ -11,7 +11,11 @@ const previewFocus=new Map<string,{id:string;runtime_minutes:number;eligible:boo
 const previewRedemptions=new Map<string,Record<string,unknown>>();
 const previewSkins=new Set(['jedi']);
 let previewSpinPrize:Record<string,unknown>|null=null;
-const previewGames=new Map<string,{start:number;target:number;expires:number;won:boolean}>();
+const previewGames=new Map<string,{start:number;target:number;expires:number;won:boolean;lost?:boolean}>();
+// Persist this isolated fixture so a full browser reload exercises the same
+// request-ID/deadline behaviour as the real server. Never bundled natively.
+try{for(const [id,game] of JSON.parse(localStorage.getItem('cinegeek.preview.games')??'[]'))previewGames.set(id,game);}catch{/* fresh fixture */}
+const savePreviewGames=()=>localStorage.setItem('cinegeek.preview.games',JSON.stringify([...previewGames]));
 type Row = Record<string, unknown>;
 const user = { id: "design-preview-user", email: "filmgeek@example.com", user_metadata: {} as Record<string, unknown> };
 try { user.user_metadata = JSON.parse(localStorage.getItem('cinegeek.preview.metadata') ?? '{}'); } catch { /* no saved preview */ }
@@ -240,8 +244,9 @@ export const supabase = {
     if(name==='set_ai_privacy_choice'){privacyChoices[String(args.p_feature)]=args.p_allowed===true;return {data:{...privacyChoices},error:null};}
     if(name==='get_companion_allowance')return {data:{mode:'monthly',plan,included:plan==='free'?0:10,limit:plan==='free'?0:10,purchased:0,renewsAt:plan==='free'?null:'2026-12-13T00:00:00Z'},error:null};
     if(name==='start_cinegeek_game'){
-      const game={start:Number(args.p_start),target:Number(args.p_target),expires:Date.now()+120000,won:false};previewGames.set(String(args.p_game),game);
-      return {data:{id:args.p_game,status:'playing',expires_at:new Date(game.expires).toISOString()},error:null};
+      const game=previewGames.get(String(args.p_game))??{start:Number(args.p_start),target:Number(args.p_target),expires:Date.now()+120000,won:false};
+      previewGames.set(String(args.p_game),game);savePreviewGames();
+      return {data:{id:args.p_game,status:game.won?'won':game.lost?'lost':'playing',expires_at:new Date(game.expires).toISOString()},error:null};
     }
     if(name==='spin_cinegeek_reward'||name==='spin_cinegeek_reward_v2'){
       if(plan==='free'||!previewSpinEarned)return unavailable();
@@ -253,7 +258,7 @@ export const supabase = {
       }
       previewSpinUsed=true;return {data:previewSpinPrize,error:null};
     }
-    if(name==='end_cinegeek_game')return {data:null,error:null};
+    if(name==='end_cinegeek_game'){const game=previewGames.get(String(args.p_game));if(game&&!game.won){game.lost=true;savePreviewGames();}return {data:null,error:null};}
     return unavailable();
   },
   functions: {
@@ -277,7 +282,7 @@ export const supabase = {
           const result=previewActorConnect(type==='movie'?{action:'getMovieCast',movieId:id}:{action:'getTVCast',tvId:id});
           return ('cast' in (result??{})?result?.cast:[])?.map(person=>person.id)??[];
         });
-        if(won){game.won=true;previewSpinEarned=true;}
+        if(won){game.won=true;previewSpinEarned=true;savePreviewGames();}
         return {data:{won,xp:won?75:0},error:null};
       }
       if (name === "actor-connect") {

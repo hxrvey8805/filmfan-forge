@@ -1,0 +1,32 @@
+Actor Connect Pro round resume — build 57
+
+Monthly and Annual Pro retain an accepted game's pair, used choices, game ID,
+path and original server deadline across navigation/relaunch. The ready screen
+shows Resume game, the same pair and the unchanged remaining shuffle count.
+Shuffling stays disabled while the accepted round is active. A confirmed win or
+expiry unlocks a new set (initial pair plus two shuffles); Pro remains unlimited.
+Free remains one started game per UTC day and retains its existing limit screen.
+
+The existing idempotent start_cinegeek_game RPC reads the same accepted round;
+no new RPC, SQL migration, permission change or backend deployment is required.
+Unknown/offline status retains the pair and offers retry. A terminal lost result
+before expiry does not replenish choices early. Pending verification restores
+its saved proof. Pro round identity survives UTC midnight. Existing v1 records
+without progress still recover their pair and server deadline.
+
+The preview-only backend fixture now preserves IDs/deadlines across page reload,
+so the browser can exercise the real server's idempotency contract. This fixture
+is excluded from native builds.
+
+155 focused checks passed: pair and count restoration for both Pro plans after
+all three choices and repeated relaunch, original timer, offline recovery,
+midnight, timeout while closed, completed result, cast/path restoration,
+verification retry, Strict Mode, Free quotas, access refresh, game verification,
+XP database contracts and preview isolation/idempotency. Application TypeScript
+passed. Browser preview verified zero and one remaining shuffle through full
+reloads, decreasing original time, resume/play, win and fresh unlocked choices.
+
+Release scope: TestFlight only. Real purchases remain disabled; spending/XP
+caps, subscription terms and production backend stay unchanged. No website
+publication or App Store submission; draft remains build 55 pending screenshots.
+Native archive/export/upload and owner-group verification pending.

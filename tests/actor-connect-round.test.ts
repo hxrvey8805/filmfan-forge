@@ -33,6 +33,16 @@ describe('Actor Connect saved picker', () => {
     JSON.stringify({...round(),actors:[round().actors[0],round().actors[0]]}),JSON.stringify({...round(),spent:true})])('rejects corrupt state %s',value=>{
     const saved=storage();saved.setItem('cinegeek:actor-connect:v1:guest-a',value);expect(readActorRound('guest-a',saved,now)).toBeNull();
   });
+  it('keeps Pro choices across UTC midnight when explicitly requested',()=>{
+    const saved=storage();saveActorRound('pro',round(3),saved);
+    expect(readActorRound('pro',saved,now+1000,true)).toEqual(round(3));
+  });
+  it('discards damaged progress without resetting the valid pair and count',()=>{
+    const saved=storage();const state={...round(3),gameId:'00000000-0000-4000-8000-000000000001',spent:true,
+      progress:{expiresAt:'invalid',path:[],view:'filmography',phase:'playing'}};
+    saved.setItem('cinegeek:actor-connect:v1:pro',JSON.stringify(state));
+    expect(readActorRound('pro',saved,now)).toEqual({...round(3),gameId:state.gameId,spent:true});
+  });
   it('reports a storage failure rather than claiming the turn is saved',()=>{
     expect(()=>saveActorRound('guest-a',round(),{setItem(){throw new Error('Storage full');}})).toThrow('Storage full');
   });
