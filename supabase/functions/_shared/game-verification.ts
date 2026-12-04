@@ -1,6 +1,6 @@
 export type GameStep={type:'actor'|'movie'|'tv';id:number};
 export function gamePath(value:unknown,start:number,target:number):GameStep[]|null {
-  if(!Array.isArray(value)||value.length<3||value.length>21||value.length%2!==1)return null;
+  if(!Array.isArray(value)||value.length<3||value.length%2!==1)return null;
   for(let i=0;i<value.length;i++){
     const s=value[i];
     if(!s || typeof s!=='object' || Object.keys(s).some(k=>k!=='type'&&k!=='id') || !Number.isSafeInteger(s.id)||s.id<=0 ||

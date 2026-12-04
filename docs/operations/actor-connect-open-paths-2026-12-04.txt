@@ -1,0 +1,27 @@
+Actor Connect path and ready-screen cleanup
+
+Prepared and tested; not deployed or uploaded to TestFlight.
+
+Remove the ten-connection guard from DailyPuzzle, the 21-step verifier upper
+bound and the matching claim_cinegeek_win database check. The app still requires
+unique actors, valid movie/TV bridges and completion before its server deadline.
+The result endpoint's existing request-size bound remains unchanged.
+
+Remove the redundant Pro / unlimited games / daily cap line on the ready screen.
+The win screen shows only the XP earned. Free game availability remains visible;
+daily earning-cap details remain in the reward panel. No reward, tier, purchase
+or spending-cap configuration changes.
+
+Coordinated release before using the new client:
+1. Apply 20261204190000_actor_connect_open_paths.sql. It edits only the existing
+   path-length predicate and fails if the expected old check is absent; inspect
+   actual migration/function state rather than retrying blindly.
+2. Deploy game-result with the updated shared game-verification module.
+3. Release the matching native client. No actor-connect deployment needed.
+
+Validation: 100 checks passed across Actor Connect UI/results, cast/catalogue,
+path verification and the actual PostgreSQL/PGlite economy migrations. A UI
+round reaches 13 connections; a 16-connection proof passes validation and claim,
+still rejects an invalid final bridge and a late claim, and cannot pay twice.
+TypeScript and native web bundle passed. Live purchase settings and budgets
+were not modified. Build 54 remains the current TestFlight release.

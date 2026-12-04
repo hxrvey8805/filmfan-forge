@@ -271,7 +271,6 @@ const DailyPuzzle = () => {
   const selectActor = async (actor: CastMember) => {
     if(gameState!=='playing'||isLoading||actionBusy.current)return;
     if(path.some(p=>p.type==='actor'&&p.id===actor.id)){toast({title:'Try a new connection',description:'An actor can only appear once in a path.'});return;}
-    if(path.length>=20 && actor.id!==targetActor?.id){toast({title:'Path limit reached',description:'Reach the target within ten connections.'});return;}
     actionBusy.current=true;
     try{
     if(actor.id===targetActor?.id){
@@ -457,9 +456,9 @@ const DailyPuzzle = () => {
 
       {gameState==='checking'&&<div className="play-panel" role="status"><strong>{isLoading?'Checking your connection…':'Couldn’t finish checking'}</strong>{resultError&&<p className="text-sm mt-2">{resultError}</p>}<Button className="mt-3" disabled={isLoading} onClick={()=>void submitWin()}>Retry verification</Button><Button variant="ghost" disabled={isLoading} onClick={resetGame}>Leave result</Button></div>}
       {gameState==='rejected'&&<div className="play-panel" role="status"><strong>Connection not confirmed</strong><p className="text-sm text-muted-foreground mt-2">{resultError}</p><Button className="mt-4" onClick={resetGame}>Back to game</Button></div>}
-      {gameState==='won'&&<p className="text-primary">{reward} XP earned · daily earning cap 225 XP</p>}
+      {gameState==='won'&&<p className="text-primary">{reward} XP earned</p>}
       {gameState==='won'&&<DailyReward/>}
-      {gameState==='ready'&&<p className="text-sm text-muted-foreground">{access?.plan==='free'?`${access.gamesRemaining??0} free game remaining today · resets at midnight UTC`:'Pro · unlimited games, up to 225 XP earned daily'}</p>}
+      {gameState==='ready'&&access?.plan==='free'&&<p className="text-sm text-muted-foreground">{access.gamesRemaining??0} free game remaining today · resets at midnight UTC</p>}
       {/* Start/Reset Buttons */}
       {gameState === 'ready' && <div className="game-actions">
         <button className="play-action primary" onClick={startGame} disabled={starting||isRandomizing||!access||access.gamesRemaining===0}>Start game <ArrowRight /></button>

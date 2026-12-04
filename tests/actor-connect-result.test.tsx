@@ -42,3 +42,33 @@ it('a service outage can retry the identical proof without showing an unearned r
  fireEvent.click(screen.getByRole('button',{name:'Retry verification'}));await screen.findByText('Connection complete!');
  expect(api.result.mock.calls[1][0]).toEqual(api.result.mock.calls[0][0]);
 });
+
+it('can keep connecting past ten links and submits the complete route',async()=>{
+ const target=14;
+ api.result.mockResolvedValue({data:{won:true,xp:75},error:null});
+ api.invoke.mockImplementation(async(name,{body})=>{
+  if(name==='game-result')return api.result(body);
+  if(body.action==='getRandomActors')return {data:{actors:[actor(1,'Actor 1'),actor(target,`Actor ${target}`)]},error:null};
+  if(body.action==='getActorFilmography')return {data:{credits:[{id:100+body.actorId,type:'movie',title:`Film ${body.actorId}`,posterPath:'',character:'Character'}]},error:null};
+  const current=body.movieId-100;
+  return {data:{cast:[actor(current,`Actor ${current}`),actor(current+1,`Actor ${current+1}`)],castVersion:2},error:null};
+ });
+ render(<ProAccessContext.Provider value={planFixture('monthly')}><DailyPuzzle/></ProAccessContext.Provider>);
+ const start=await screen.findByRole('button',{name:/Start game/});await waitFor(()=>expect((start as HTMLButtonElement).disabled).toBe(false));fireEvent.click(start);
+ for(let id=1;id<target;id++){
+  fireEvent.click(await screen.findByRole('button',{name:`Film ${id}`,exact:true}));
+  fireEvent.click(await screen.findByRole('button',{name:`Actor ${id+1}${id+1===target?' Target':''}`,exact:true}));
+ }
+ await screen.findByText('Connection complete!');
+ expect(api.result).toHaveBeenCalledTimes(1);
+ expect(api.result.mock.calls[0][0].path).toHaveLength(27);
+ expect(api.result.mock.calls[0][0].path.at(-1)).toEqual({type:'actor',id:target});
+});
+
+it.each(['monthly','annual'] as const)('keeps the %s ready screen free of the redundant Pro status line',async plan=>{
+ render(<ProAccessContext.Provider value={planFixture(plan)}><DailyPuzzle/></ProAccessContext.Provider>);
+ await screen.findByRole('button',{name:/Start game/});
+ expect(screen.queryByText(/Pro · unlimited games/)).toBeNull();
+ expect(screen.queryByText(/225 XP earned daily/)).toBeNull();
+ expect(screen.queryByText(/free game remaining/)).toBeNull();
+});
