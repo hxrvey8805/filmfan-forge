@@ -1,0 +1,173 @@
+PR62 — Actor Connect abandoned-round correction / TestFlight build 56
+Receipt recorded UTC: 2026-12-04T22:07:00.716021+00:00
+Reviewed merge and starting HEAD: 4f1828e20b9df603634f446ccd42ccdd1cfb1b61
+Instructions: docs/operations/actor-round-persistence-build56.txt
+
+SOURCE AND TRANSACTION
+Reviewed SQL: supabase/migrations/20261204230000_actor_connect_replace_abandoned_game.sql
+Reviewed SQL matches git show of merged commit byte-for-byte.
+Reviewed/submitted/applied SHA-256: 55f9842b39ee0e91bec8819302605962f9bb2f27e3b2a09f69952eddb007cf9d
+No SQL transport adjustment: exact file including final newline submitted.
+Only approved DO block applied through transactional migration runner.
+Runner result: successful, applied to project's Lovable Database.
+Applied file: drizzle/migrations/0018_actor_connect_replace_abandoned_game.sql
+Read-only committed migration ledger: id=19; created_at=1796421976927;
+hash=55f9842b39ee0e91bec8819302605962f9bb2f27e3b2a09f69952eddb007cf9d.
+Independent live postflight confirms committed new definition.
+
+PRE-MIGRATION ROLLBACK
+Saved before application: docs/operations/pr62-actor-round-rollback.sql
+Captured pg_get_functiondef and pg_proc metadata, not an invoked game RPC.
+Snapshot prosrc MD5 reproduced locally: 6cfec9e549a8a34711e04f0fb54df8c7
+Pre-definition SHA-256: 09d966e9695889ddf4aef2f9c31bc360d01c512ebcdbd46eabb7d0167392ed4f
+The exact expected guard occurs once in captured definition; migration also
+aborts if that guard is absent.
+
+DEFINITION AND SECURITY POSTFLIGHT
+Pre prosrc MD5: 6cfec9e549a8a34711e04f0fb54df8c7
+Post prosrc MD5: 7ab6dd7efcc52070e638cde44a59e907
+Read-only database reverse-replacement prosrc MD5: 6cfec9e549a8a34711e04f0fb54df8c7
+Reversing only the specified UPDATE reproduces the entire pre-migration body.
+Post-definition SHA-256 (from exact replacement verified against readback): 33819b37d5e7daf9cfcb8339047a9b1c826c37397a701ee69b1f7f1ed1132058
+Before == after metadata:
+owner=postgres
+ACL={postgres=X/postgres,authenticated=X/postgres}
+SECURITY DEFINER=true
+proconfig=[search_path=public]
+provolatile=v; proisstrict=false; proparallel=u
+Signature and jsonb return type unchanged.
+No grants or permissions submitted or altered.
+
+Only replacement:
+OLD: IF EXISTS(SELECT 1 FROM public.cinegeek_games WHERE user_id=u AND status='playing' AND expires_at>now()) THEN RAISE EXCEPTION 'Finish your current game first'; END IF;
+NEW: UPDATE public.cinegeek_games SET status='lost'
+    WHERE user_id=u AND status='playing';
+
+Wallet lock and invalid-input checks unchanged. Existing request ID lookup,
+actor/account mismatch rejection and return of the existing round happen before
+the replacement, preserving idempotency. Free quota is still one started game
+per UTC day with the identical cinegeek_plan/free and day predicate. UPDATE is
+limited to user_id=u AND status='playing': other accounts and verifying/won
+rounds are excluded. Daily quota remains after UPDATE; an exception rolls back
+that UPDATE atomically. No live start/game mutation was invoked to test this.
+
+CONTROLS — INDEPENDENT READ-ONLY BEFORE AND AFTER
+Before:
+{
+  "budget": {
+    "committed_micro_usd": 4125681,
+    "enabled": true,
+    "halted_reason": null,
+    "id": "sol-beta",
+    "limit_micro_usd": 50000000,
+    "updated_at": "2026-11-29T22:25:50.417687+00:00"
+  },
+  "production": {
+    "enabled": true,
+    "id": true,
+    "sales_enabled": false
+  },
+  "usage": {
+    "enabled": true,
+    "id": true,
+    "question_call_limit": 64,
+    "question_limit_micro_usd": 350000,
+    "subscription_budget_started_at": "2026-11-26T21:32:58.346005+00:00",
+    "user_day_limit_micro_usd": null,
+    "user_month_limit_micro_usd": 4000000
+  }
+}
+After:
+{
+  "budget": {
+    "committed_micro_usd": 4125681,
+    "enabled": true,
+    "halted_reason": null,
+    "id": "sol-beta",
+    "limit_micro_usd": 50000000,
+    "updated_at": "2026-11-29T22:25:50.417687+00:00"
+  },
+  "production": {
+    "enabled": true,
+    "id": true,
+    "sales_enabled": false
+  },
+  "usage": {
+    "enabled": true,
+    "id": true,
+    "question_call_limit": 64,
+    "question_limit_micro_usd": 350000,
+    "subscription_budget_started_at": "2026-11-26T21:32:58.346005+00:00",
+    "user_day_limit_micro_usd": null,
+    "user_month_limit_micro_usd": 4000000
+  }
+}
+All readback fields identical, including committed spend, halted_reason and
+budget updated_at. Production real sales remain false. Current caps are
+$50 global, $4/account-month, $0.35/question, 64 calls; daily cap null.
+These live existing values were preserved, not reset to older release values.
+
+SCOPE / VALIDATION LIMITATIONS
+Only this migration applied. No game/XP/wallet rows explicitly mutated;
+the change alters future accepted starts only. No other migrations, grants,
+auth changes, AI calls, purchases, Edge Function deployments, website
+publication or TestFlight upload performed. No implementation, prompts,
+models, review/safety checks, secret or generated-type edits.
+Generated types SHA-256 before == after:
+cca97482a4cb48bd610de63caf6173b06049dc00e0a5466ae6589663258db292
+Migration runner generated its journal/snapshot; reviewed source remains intact.
+147 relevant checks, TypeScript and browser reload checks are prior validation
+reported in the release instructions/user request, not newly rerun here.
+Current preview build log: build OK at 2026-12-04T22:06:19Z.
+No fresh live game/reload/native success is claimed. Verification here is
+committed migration readback, exact definition comparison and control equality.
+
+FULL LIVE PRE-DEFINITION
+CREATE OR REPLACE FUNCTION public.start_cinegeek_game(p_game uuid, p_start integer, p_target integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE u uuid:=auth.uid(); old public.cinegeek_games;
+BEGIN
+  PERFORM public.cinegeek_lock_wallet(u);
+  IF p_game IS NULL OR p_start IS NULL OR p_target IS NULL THEN RAISE EXCEPTION 'Invalid game'; END IF;
+  SELECT * INTO old FROM public.cinegeek_games WHERE id=p_game;
+  IF FOUND THEN
+    IF old.user_id<>u OR old.start_actor<>p_start OR old.target_actor<>p_target THEN RAISE EXCEPTION 'Game already used'; END IF;
+    RETURN to_jsonb(old)-'proof'-'verification_token';
+  END IF;
+  IF EXISTS(SELECT 1 FROM public.cinegeek_games WHERE user_id=u AND status='playing' AND expires_at>now()) THEN RAISE EXCEPTION 'Finish your current game first'; END IF;
+  IF public.cinegeek_plan(u)='free' AND EXISTS(SELECT 1 FROM public.cinegeek_games WHERE user_id=u
+    AND started_at>=date_trunc('day',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') THEN RAISE EXCEPTION 'Your free game is used for today'; END IF;
+  INSERT INTO public.cinegeek_games(id,user_id,start_actor,target_actor) VALUES(p_game,u,p_start,p_target) RETURNING * INTO old;
+  RETURN to_jsonb(old)-'proof'-'verification_token';
+END;
+$function$
+
+FULL LIVE POST-DEFINITION
+CREATE OR REPLACE FUNCTION public.start_cinegeek_game(p_game uuid, p_start integer, p_target integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE u uuid:=auth.uid(); old public.cinegeek_games;
+BEGIN
+  PERFORM public.cinegeek_lock_wallet(u);
+  IF p_game IS NULL OR p_start IS NULL OR p_target IS NULL THEN RAISE EXCEPTION 'Invalid game'; END IF;
+  SELECT * INTO old FROM public.cinegeek_games WHERE id=p_game;
+  IF FOUND THEN
+    IF old.user_id<>u OR old.start_actor<>p_start OR old.target_actor<>p_target THEN RAISE EXCEPTION 'Game already used'; END IF;
+    RETURN to_jsonb(old)-'proof'-'verification_token';
+  END IF;
+  UPDATE public.cinegeek_games SET status='lost'
+    WHERE user_id=u AND status='playing';
+  IF public.cinegeek_plan(u)='free' AND EXISTS(SELECT 1 FROM public.cinegeek_games WHERE user_id=u
+    AND started_at>=date_trunc('day',now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') THEN RAISE EXCEPTION 'Your free game is used for today'; END IF;
+  INSERT INTO public.cinegeek_games(id,user_id,start_actor,target_actor) VALUES(p_game,u,p_start,p_target) RETURNING * INTO old;
+  RETURN to_jsonb(old)-'proof'-'verification_token';
+END;
+$function$
+

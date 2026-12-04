@@ -1,3 +1,10 @@
+# Approved PR #62 — Actor Connect abandoned-round server correction
+
+- [x] Reviewed migration matches merge and SHA-256; live expected guard found; saved hash-checked rollback definition and metadata.
+- [x] Exact guarded migration applied transactionally; committed ledger hash matches reviewed SHA-256.
+- [x] Reverse replacement reproduces full pre-body MD5; security metadata, sales=false and all companion controls unchanged; full receipt saved in docs/operations/pr62-actor-round-deployment.txt.
+- No Edge Functions, application changes, AI calls, publication or TestFlight upload authorized.
+
 # Approved PR #55 — guest access and App Review corrections
 
 - [x] Approved migration hashes match; approved backend sources match merge d566f15426843999d943056b44bdb9197ff279b8.
