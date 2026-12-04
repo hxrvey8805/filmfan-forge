@@ -18,10 +18,11 @@ type Props = {
   loading?: boolean;
   error?: boolean;
   onRetry?: () => void;
+  onRefresh?: () => void | Promise<unknown>;
   basis?: 'favourite' | 'watchlist';
 };
 
-export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loading=false, error=false, onRetry, basis }: Props) {
+export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loading=false, error=false, onRetry, onRefresh, basis }: Props) {
   const heading = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [options, setOptions] = useState<{ title: LibraryTitle; anchor: HTMLElement } | null>(null);
@@ -91,6 +92,7 @@ export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loadi
     {error && <div className="picked-message">{picks.length?'Some recommendations couldn’t load.':'Couldn’t load recommendations.'} <button type="button" className="text-primary" onClick={onRetry}>Try again</button></div>}
     {(!loading||picks.length>0) && <PosterRow title="Recommendations" items={picks} onPosterClick={onOpen}
       filterValue={filter} onFilterChange={value=>setFilter(value as MediaFilter)}
+      onRefresh={onRefresh} refreshing={loading}
       actionsDisabled={pending!==null} onReorder={pending?undefined:ordered.reorder}
       onMoveRequest={(title,anchor)=>setOptions({title,anchor})}
       emptyMessage={filter==='all' ? 'Add more favourites or Watchlist titles for fresh picks.' : `Add ${filter==='tv'?'TV shows':'movies'} to your favourites or Watchlist for more picks.`} />}

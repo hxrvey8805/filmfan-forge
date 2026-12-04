@@ -1,4 +1,5 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { toast } from "sonner";
 import { createPortal } from "react-dom";
 import { usePosterReorder } from "@/hooks/use-poster-reorder";
 import { titleKey } from "@/lib/home-lists";
@@ -6,7 +7,7 @@ import { MoveTitleMenu } from "./MoveTitleMenu";
 import "./poster-row.css";
 import { PosterArtwork } from "./PosterArtwork";
 import { TitleCardCaption } from "./TitleCardCaption";
-import { Clapperboard, Tv, Plus, Trash2, Check } from "lucide-react";
+import { Clapperboard, Tv, Plus, Trash2, Check, RefreshCw } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -45,6 +46,8 @@ interface PosterRowProps {
   onMoveRequest?: (title: Title, anchor: HTMLElement) => void;
   onReorder?: (titles: Title[]) => void;
   onAddClick?: () => void;
+  onRefresh?: () => void | Promise<unknown>;
+  refreshing?: boolean;
   onDeleteClick?: (title: Title) => void;
   filterValue?: string;
   onFilterChange?: (value: string) => void;
@@ -66,8 +69,19 @@ const PosterRow = ({
   filterValue, onFilterChange, customFilters = [], onAddCustomFilter, onDeleteCustomFilter,
   personalLists = [], onAddPersonalList, onDeletePersonalList,
   selectionMode = false, selectedTitleIds = [], onToggleSelection,
-  emptyMessage, actionsDisabled = false,
+  emptyMessage, actionsDisabled = false, onRefresh, refreshing = false,
 }: PosterRowProps) => {
+  const refreshInFlight = useRef(false);
+  const [refreshPending, setRefreshPending] = useState(false);
+  const isRefreshing = refreshing || refreshPending;
+  async function refresh() {
+    if (!onRefresh || refreshInFlight.current || refreshing || actionsDisabled) return;
+    refreshInFlight.current = true;
+    setRefreshPending(true);
+    try { await onRefresh(); }
+    catch { toast.error("Couldn’t refresh this list. Please try again."); }
+    finally { refreshInFlight.current = false; setRefreshPending(false); }
+  }
   const [options, setOptions] = useState<{title: Title; anchor: HTMLElement} | null>(null);
   const reorder = usePosterReorder(items.map(titleKey), !selectionMode && onReorder ? keys => {
     const byKey = new Map(items.map(item => [titleKey(item), item]));
@@ -173,6 +187,11 @@ const PosterRow = ({
             </SelectContent>
           </Select>
         )}
+        {onRefresh && !selectionMode && <button type="button" onClick={() => void refresh()}
+          aria-label={`Refresh ${title}`} aria-busy={isRefreshing} disabled={isRefreshing || actionsDisabled}
+          className="rounded-full text-primary hover:bg-primary/10 flex items-center justify-center disabled:opacity-50 disabled:cursor-wait">
+          <RefreshCw aria-hidden="true" className={`w-5 h-5${isRefreshing ? ' motion-safe:animate-spin' : ''}`} />
+        </button>}
         {onAddClick && !selectionMode && <button onClick={onAddClick} aria-label={`Add to ${title}`} className="rounded-full text-primary hover:bg-primary/10 flex items-center justify-center"><Plus className="w-5 h-5" /></button>}
       </div>
 

@@ -48,3 +48,27 @@ it('ignores a cancelled slow request after the favourites change',async()=>{
  await act(async()=>finish(batch(100)));
  expect(screen.queryByRole('button',{name:'Open Film 100'})).toBeNull();
 });
+
+it('manually refreshes immediately, rereads the library and preserves the filter and unsaved picks',async()=>{
+ const reload=vi.fn().mockResolvedValue(undefined);
+ let finish!:(titles:LibraryTitle[])=>void;
+ let slow=false;
+ fetcher.mockImplementation(async(_title,_signal,kind)=>{
+  if(kind==='upcoming')return [];
+  return slow?new Promise(resolve=>{finish=resolve;}):batch(100);
+ });
+ render(<PickedForYouPreview {...props} onRefresh={reload}/>);await settle();
+ fireEvent.keyDown(screen.getByRole('combobox',{name:'Filter Recommendations'}),{key:'ArrowDown'});
+ fireEvent.click(await screen.findByRole('option',{name:'Movies'}));
+ const before=screen.getAllByRole('button',{name:/^Open Film/}).map(el=>el.getAttribute('aria-label'));
+ fetcher.mockClear();slow=true;
+ const refresh=screen.getByRole('button',{name:'Refresh Recommendations'});
+ await act(async()=>fireEvent.click(refresh));
+ expect(reload).toHaveBeenCalledTimes(1);expect(fetcher).toHaveBeenCalledTimes(2);
+ expect((refresh as HTMLButtonElement).disabled).toBe(true);
+ expect(screen.getByRole('combobox',{name:'Filter Recommendations'}).textContent).toBe('Movies');
+ expect(screen.getAllByRole('button',{name:/^Open Film/}).map(el=>el.getAttribute('aria-label'))).toEqual(before);
+ await act(async()=>finish(batch(200)));
+ expect((refresh as HTMLButtonElement).disabled).toBe(false);
+ expect(screen.getAllByRole('button',{name:/^Open Film/}).map(el=>el.getAttribute('aria-label'))).toEqual(before);
+});

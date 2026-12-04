@@ -54,10 +54,15 @@ export function LibraryRecommendations({ viewer, favourites, watchlist, library,
     await saveRecommendedTitle(viewer,title,shelf);
     await onRefresh();
   }
+  async function refreshRecommendations() {
+    await onRefresh();
+    setRetry(value=>value+1);
+  }
 
   return <PickedForYou key={viewer} storageKey={`${storagePrefix}.${viewer}`}
     feeds={result.signature===signature?result.feeds:[]} loading={loading||result.signature!==signature}
     basis={favourites.length?'favourite':watchlist.length?'watchlist':undefined}
     error={result.signature===signature&&result.failed>0} onRetry={()=>setRetry(value=>value+1)}
+    onRefresh={refreshRecommendations}
     library={[...library,...personal]} onSave={save} onOpen={onOpen} />;
 }
