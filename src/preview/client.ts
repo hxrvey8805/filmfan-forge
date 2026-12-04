@@ -51,6 +51,8 @@ const titles = [
   { id: 414906, title: "The Batman", type: "movie", year: 2022, posterPath: poster("74xTEgt7R36Fpooo50r9T25onhq"), list: "watchlist" },
   { id: 37799, title: "The Social Network", type: "movie", year: 2010, posterPath: poster("n0ybibhJtQ5icDqTp8eRytcIHJx"), list: "favourite" },
   { id: 1398, title: "The Sopranos", type: "tv", year: 1999, posterPath: poster("rTc7ZXdroqjkKivFPvCPX0Ru7uw"), list: "watched" },
+  // A saved TV favourite lets the preview exercise both live TMDB media feeds.
+  { id: 1398, title: "The Sopranos", type: "tv", year: 1999, posterPath: poster("rTc7ZXdroqjkKivFPvCPX0Ru7uw"), list: "favourite" },
 ];
 const searchableTitles = [...titles,
   { id: 985, title: "Eraserhead", year: 1977, type: "movie", posterPath: "" },

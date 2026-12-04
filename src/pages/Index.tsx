@@ -1,4 +1,6 @@
-import { useContext, useState, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useContext, useState, useEffect, useMemo, useRef } from "react";
+import { LibraryRecommendations } from '@/components/LibraryRecommendations';
+import { fetchRecommendations } from '@/lib/recommendation-service';
 import { GeekViewer } from "@/hooks/use-geek-outfit";
 import { saveBookmark, startingPosition } from "@/lib/viewing-bookmark";
 import { ContentLoading } from "@/components/ContentLoading";
@@ -20,6 +22,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
+const PickedForYouPreview = import.meta.env.MODE === 'mobile-preview'
+  ? lazy(() => import('@/preview/PickedForYouPreview').then(module => ({default:module.PickedForYouPreview}))) : null;
 
 interface Title {
   id: number;
@@ -73,6 +77,9 @@ const Index = () => {
   const favourites = favouriteOrder.titles, watchList = watchOrder.titles;
   const currentlyWatching = watchingOrder.titles, watched = watchedOrder.titles;
   const moving = useRef(false);
+  const active = useRef(true);
+  const libraryRequest = useRef(0);
+  const lastLibraryRead = useRef(0);
   const libraryShelves = useMemo<LibraryShelf[]>(() => [
     { id: "shelf:watchlist", name: "Watch list", mode: "shelf", titles: watchList },
     { id: "shelf:watching", name: "Watching", mode: "shelf", titles: currentlyWatching },
@@ -86,9 +93,28 @@ const Index = () => {
   };
 
   useEffect(() => {
+    active.current = true;
     checkAuth();
     loadCustomFilters();
+    return () => { active.current = false; libraryRequest.current++; };
   }, []);
+
+  useEffect(() => {
+    if (!accountId) return;
+    const refresh = () => {
+      if (document.visibilityState === 'hidden' || Date.now() - lastLibraryRead.current < 60_000) return;
+      lastLibraryRead.current = Date.now();
+      void loadUserTitles();
+    };
+    window.addEventListener('focus',refresh);
+    window.addEventListener('pageshow',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return () => {
+      window.removeEventListener('focus',refresh);
+      window.removeEventListener('pageshow',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
+  }, [accountId]);
 
   const loadCustomFilters = () => {
     const stored = localStorage.getItem("customFilters");
@@ -103,6 +129,7 @@ const Index = () => {
 
   const checkAuth = async () => {
     const { data: { session } } = await supabase.auth.getSession();
+    if (!active.current) return;
     if (!session) {
       navigate("/", { replace: true });
       return;
@@ -112,6 +139,8 @@ const Index = () => {
   };
 
   const loadUserTitles = async () => {
+    const request = ++libraryRequest.current;
+    lastLibraryRead.current = Date.now();
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -122,6 +151,7 @@ const Index = () => {
         .eq("user_id", user.id);
 
       if (error) throw error;
+      if (!active.current || request !== libraryRequest.current) return;
 
       const favouriteItems = data
         ?.filter((item) => item.list_type === "favourite")
@@ -173,7 +203,7 @@ const Index = () => {
       console.error("Error loading titles:", error);
       toast.error("Failed to load your lists");
     } finally {
-      setLoading(false);
+      if (active.current && request === libraryRequest.current) setLoading(false);
     }
   };
 
@@ -523,6 +553,14 @@ const Index = () => {
           </TabsContent>
         </Tabs>
       </section>
+
+      {accountId && !loading && (PickedForYouPreview ? <Suspense fallback={null}><PickedForYouPreview
+        viewer={accountId} favourites={favourites} watchlist={watchList}
+        library={[...favourites,...watchList,...currentlyWatching,...watched]}
+        onRefresh={loadUserTitles} onOpen={openLibraryTitle}/></Suspense> : <LibraryRecommendations key={`picks:${accountId}`}
+        viewer={accountId} favourites={favourites} watchlist={watchList}
+        library={[...favourites,...watchList,...currentlyWatching,...watched]}
+        fetchTitles={fetchRecommendations} onRefresh={loadUserTitles} onOpen={openLibraryTitle}/>)}
 
       {accountId && <HomeLists key={accountId} viewer={accountId} shelves={libraryShelves} onTitleActions={openMove} onOpen={openLibraryTitle} />}
 

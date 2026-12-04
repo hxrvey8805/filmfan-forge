@@ -5,7 +5,8 @@ import { titleKey } from "@/lib/home-lists";
 import { MoveTitleMenu } from "./MoveTitleMenu";
 import "./poster-row.css";
 import { PosterArtwork } from "./PosterArtwork";
-import { Clapperboard, Tv, Plus, Trash2, Check, MoreHorizontal } from "lucide-react";
+import { TitleCardCaption } from "./TitleCardCaption";
+import { Clapperboard, Tv, Plus, Trash2, Check } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -56,6 +57,8 @@ interface PosterRowProps {
   selectionMode?: boolean;
   selectedTitleIds?: number[];
   onToggleSelection?: (titleId: number) => void;
+  emptyMessage?: string;
+  actionsDisabled?: boolean;
 }
 
 const PosterRow = ({
@@ -63,6 +66,7 @@ const PosterRow = ({
   filterValue, onFilterChange, customFilters = [], onAddCustomFilter, onDeleteCustomFilter,
   personalLists = [], onAddPersonalList, onDeletePersonalList,
   selectionMode = false, selectedTitleIds = [], onToggleSelection,
+  emptyMessage, actionsDisabled = false,
 }: PosterRowProps) => {
   const [options, setOptions] = useState<{title: Title; anchor: HTMLElement} | null>(null);
   const reorder = usePosterReorder(items.map(titleKey), !selectionMode && onReorder ? keys => {
@@ -172,7 +176,7 @@ const PosterRow = ({
         {onAddClick && !selectionMode && <button onClick={onAddClick} aria-label={`Add to ${title}`} className="rounded-full text-primary hover:bg-primary/10 flex items-center justify-center"><Plus className="w-5 h-5" /></button>}
       </div>
 
-      {items.length === 0 && <div className="rounded-2xl border border-dashed border-white/15 py-6 px-4 text-sm text-muted-foreground">{filterValue && filterValue !== "all" ? "No titles in this filter yet." : "A little room for your next great watch."}{onAddClick && <button onClick={onAddClick} className="text-primary block mt-1 text-sm font-medium">Add a title</button>}</div>}
+      {items.length === 0 && <div className="rounded-2xl border border-dashed border-white/15 py-6 px-4 text-sm text-muted-foreground">{emptyMessage ?? (filterValue && filterValue !== "all" ? "No titles in this filter yet." : "A little room for your next great watch.")}{onAddClick && <button onClick={onAddClick} className="text-primary block mt-1 text-sm font-medium">Add a title</button>}</div>}
       <div className="relative">
         <div ref={reorder.viewport} className="poster-row-viewport" aria-label={`${title} titles`}>
           <div className="poster-row-track">
@@ -241,13 +245,7 @@ const PosterRow = ({
                     </button>
 
                   </div>
-                  <div className="flex items-start gap-1 mt-2">
-                    <div className="min-w-0 flex-1 pt-1"><p className="text-sm font-medium leading-snug line-clamp-2">{item.title}</p><p className="text-xs text-muted-foreground mt-1">{item.year ? `${item.year} · ` : ""}{item.type === "tv" ? "Series" : "Movie"}</p></div>
-                    {!selectionMode && <button aria-label={`Options for ${item.title}`} aria-haspopup="dialog"
-                      onClick={event => onMoveRequest ? onMoveRequest(item, event.currentTarget) : setOptions({title:item,anchor:event.currentTarget})}
-                      className="-mr-2 -mt-1 flex justify-center items-center text-muted-foreground rounded-full hover:bg-white/5"><MoreHorizontal className="w-4 h-4" /></button>}
-
-                  </div>
+                  <TitleCardCaption title={item} disabled={actionsDisabled} onOptions={selectionMode ? undefined : anchor => onMoveRequest ? onMoveRequest(item, anchor) : setOptions({title:item,anchor})} />
                 </div>
               );
             })}

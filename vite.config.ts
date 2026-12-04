@@ -4,6 +4,7 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 import { authNavigationPattern } from "./src/lib/auth-navigation";
+import { tmdbPreviewPlugin } from "./scripts/tmdb-preview";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode, command }) => ({
@@ -14,6 +15,7 @@ export default defineConfig(({ mode, command }) => ({
   build: { outDir: mode === "native" ? "dist-native" : "dist" },
   plugins: [
     react(),
+    mode === "mobile-preview" && command === "serve" && tmdbPreviewPlugin(),
     mode === "development" && componentTagger(),
     VitePWA({
       disable: mode === "native",

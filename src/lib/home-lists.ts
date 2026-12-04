@@ -2,7 +2,7 @@ import { localDateKey, upcomingRelease, type ReleaseDate } from "./list-release"
 import type { Scope, FactField, ListRule } from "../../supabase/functions/_shared/list-interpretation";
 export type { Scope, FactField, ListRule } from "../../supabase/functions/_shared/list-interpretation";
 
-export type LibraryTitle = { id: number; type: "movie" | "tv"; title: string; posterPath: string; year?: number };
+export type LibraryTitle = { id: number; type: "movie" | "tv"; title: string; posterPath: string; year?: number; releaseDate?: string };
 export const titleKey = (t: Pick<LibraryTitle, "type" | "id">) => t.type + ":" + t.id;
 export const uniqueTitles = (titles: LibraryTitle[]) => [...new Map(titles.map(t => [titleKey(t), t])).values()];
 export type MetadataField = FactField | "runtime" | "release";

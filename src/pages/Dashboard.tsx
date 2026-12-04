@@ -133,7 +133,7 @@ const Dashboard = () => {
           </button>
         </div>
       </header>
-      {import.meta.env.MODE === "mobile-preview" && <div className="text-center py-1.5 bg-primary/5 text-[10px] tracking-[0.14em] uppercase text-muted-foreground border-b border-white/5">Design preview · Sample library</div>}
+      {import.meta.env.MODE === "mobile-preview" && <div className="text-center py-1.5 bg-primary/5 text-[10px] tracking-[0.14em] uppercase text-muted-foreground border-b border-white/5">Preview · Sample library · Live TMDB picks</div>}
       <GeekViewer.Provider value={viewerId}>
       <main id="app-content" className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 sm:pt-8 pb-8">
         {activeTab === "home" && <Index key={viewerId} />}
