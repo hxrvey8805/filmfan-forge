@@ -1,0 +1,84 @@
+{
+  "identifier": "CineGeekLocalTests",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "200",
+      "localizations": [
+        {
+          "description": "LOCAL TEST ONLY. Price and quantity are placeholders.",
+          "displayName": "Test pack: 5 questions",
+          "locale": "en_GB"
+        }
+      ],
+      "productID": "app.cinegeek.mobile.test.questions5",
+      "referenceName": "TEST ONLY questions",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_applicationInternalID": "0",
+    "_developerTeamID": "",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_GB",
+    "_storefront": "GBR",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "CineGeekPro",
+      "localizations": [],
+      "name": "CineGeek Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "5.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "100",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Smart Lists, unlimited arcade and XP rewards. No free trial.",
+              "displayName": "Monthly Pro",
+              "locale": "en_GB"
+            }
+          ],
+          "productID": "app.cinegeek.mobile.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Monthly Pro",
+          "subscriptionGroupID": "CineGeekPro",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "49.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "101",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Smart Lists, unlimited arcade and XP rewards. No free trial.",
+              "displayName": "Annual Pro",
+              "locale": "en_GB"
+            }
+          ],
+          "productID": "app.cinegeek.mobile.pro.annual",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Annual Pro",
+          "subscriptionGroupID": "CineGeekPro",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

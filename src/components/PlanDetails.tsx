@@ -49,8 +49,8 @@ export function PlanPrices({ monthlyAction, annualAction, monthlyPrice, annualPr
   return <div className="plan-options">
     <section className="plan-option plan-option-annual" aria-label="Annual Pro option">
       <div className="plan-option-heading"><h3>Annual Pro</h3><span>{showSaving ? `SAVE ${annualSavingPercent}%` : 'ALL SKINS'}</span></div>
-      <p className="plan-price"><strong>{annualMonthlyPrice ?? formatPlanPrice(PRO_PREVIEW.annualCents / 12)}</strong><span>/ month</span></p>
-      <p className="plan-price-note">Monthly equivalent · <strong>{annualPrice ?? formatPlanPrice(PRO_PREVIEW.annualCents)} billed yearly</strong></p>
+      <p className="plan-price"><strong>{annualPrice ?? formatPlanPrice(PRO_PREVIEW.annualCents)}</strong><span>/ year</span></p>
+      <p className="plan-price-note">Billed yearly · equivalent to {annualMonthlyPrice ?? formatPlanPrice(PRO_PREVIEW.annualCents / 12)} / month</p>
       <p className="plan-option-extra">Every Geek skin while subscribed, including new releases.</p>
       {annualAction}
     </section>

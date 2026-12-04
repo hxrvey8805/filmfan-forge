@@ -36,6 +36,16 @@ it('keeps drafts account scoped and handles corrupt local storage', () => {
   localStorage.setItem('cinegeek.onboarding.v1.one', 'broken');
   expect(readOnboardingDraft('one').step).toBe(0);
 });
+it('preserves old draft picks and plan while introducing the new five-step tour', () => {
+  localStorage.setItem('cinegeek.onboarding.v1.owner', JSON.stringify({ step: 3, titles: ONBOARDING_PICKS.slice(0, 2), plan: 'monthly' }));
+  expect(readOnboardingDraft('owner')).toEqual({ step: 0, titles: ONBOARDING_PICKS.slice(0, 2), plan: 'monthly', previewGeek: 'classic' });
+});
+it('resumes the fifth step and rejects out-of-range or corrupt drafts', () => {
+  writeOnboardingDraft('owner', { step: 4, titles: [], plan: 'annual' });
+  expect(readOnboardingDraft('owner').step).toBe(4);
+  writeOnboardingDraft('owner', { step: 5, titles: [], plan: 'annual' });
+  expect(readOnboardingDraft('owner').step).toBe(0);
+});
 it('preserves valid films without posters and distinct film/show IDs; rejects malformed results', () => {
   expect(onboardingSearchResults([
     { id: 12, title: 'Film', type: 'movie', year: null, posterPath: 'https://via.placeholder.com/no-poster' },
@@ -73,4 +83,12 @@ it('rejects a changed account before writes or completion', async () => {
   api.getUser.mockResolvedValueOnce({ data: { user: { id: 'owner' } } }).mockResolvedValueOnce({ data: { user: { id: 'another' } } });
   await expect(completeOnboarding('owner', [])).rejects.toThrow(/session changed/);
   expect(api.updateUser).not.toHaveBeenCalled();
+});
+
+it('defaults to Annual and Classic, validates preview skins, and never loses an explicit Monthly preference', () => {
+  expect(readOnboardingDraft('owner')).toMatchObject({plan: 'annual', previewGeek: 'classic'});
+  for (const previewGeek of ['classic', 'pulp', 'spider', 'jedi', 'invalid', null, {}, 7]) {
+    localStorage.setItem('cinegeek.onboarding.v1.owner', JSON.stringify({flowVersion: 2, step: 2, titles: [], plan: 'monthly', previewGeek}));
+    expect(readOnboardingDraft('owner')).toMatchObject({plan: 'monthly', previewGeek: ['classic', 'pulp', 'spider'].includes(previewGeek as string) ? previewGeek : 'classic'});
+  }
 });

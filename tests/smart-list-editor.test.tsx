@@ -8,7 +8,7 @@ import { listMetadata } from '../src/lib/list-metadata';
 import { findListCategories } from '../src/lib/list-catalogue';
 import { homeListKey, readLists } from '../src/lib/home-list-storage';
 import type { LibraryShelf } from '../src/lib/list-sources';
-vi.mock('../src/lib/list-metadata',()=>({listMetadata:vi.fn()}));
+vi.mock('../src/lib/list-metadata',()=>({listMetadata:vi.fn(),cachedListMetadata:()=>new Map()}));
 vi.mock('../src/lib/list-catalogue', async original => ({...await original<typeof import('../src/lib/list-catalogue')>(),findListCategories:vi.fn()}));
 vi.mock('../src/components/SearchModal',()=>({default:()=>null}));
 vi.mock('../src/components/PosterRow',()=>({default:({items,onPosterClick}:any)=><div>{items.map((t:any)=><button key={t.type+':'+t.id} onClick={()=>onPosterClick(t)}>{t.title}</button>)}</div>}));
@@ -61,6 +61,26 @@ it('keeps an existing legacy director rule and source choices when editing its d
   render(<HomeLists viewer="test" shelves={shelves} onOpen={()=>{}}/>);
   tap('David Lynch movies');await screen.findByRole('button',{name:'Edit rule'});tap('Edit rule');type('List name','Lynch night');tap('Save changes');
   expect(readLists(homeListKey('test'))[0]).toMatchObject({name:'Lynch night',sources:['watch'],rule:{kind:'director',value:'David Lynch',scope:'movie'}});
+});
+it('updates an existing Christmas Smart List when matching films are added to its Watchlist source',async()=>{
+  const titles=[
+    {id:345,type:'movie' as const,title:'Eyes Wide Shut',posterPath:''},
+    {id:364,type:'movie' as const,title:'Batman Returns',posterPath:''},
+    {id:1621,type:'movie' as const,title:'Trading Places',posterPath:''},
+    {id:5825,type:'movie' as const,title:"National Lampoon's Christmas Vacation",posterPath:''},
+    {id:296100,type:'movie' as const,title:'The Night Before',posterPath:''},
+    {id:10147,type:'movie' as const,title:'Bad Santa',posterPath:''},
+  ];
+  const saved=[{id:'christmas',name:'Christmas',mode:'smart',sources:['watch'],rule:{kind:'topic',value:'Christmas',scope:'movie'}}];
+  localStorage.setItem(homeListKey('test'),JSON.stringify(saved));
+  vi.mocked(listMetadata).mockImplementation(async candidates=>({failed:false,facts:new Map(candidates.map(t=>['movie:'+t.id,{genres:['Christmas film'],topics:['Christmas film'],directors:[],minutes:[]}]))}));
+  const source=(count:number):LibraryShelf[]=>[{id:'watch',name:'Watch list',mode:'shelf',titles:titles.slice(0,count)}];
+  const view=render(<HomeLists viewer="test" shelves={source(1)} onOpen={()=>{}}/>);
+  tap('Christmas');await screen.findByRole('button',{name:'Eyes Wide Shut'});
+  view.rerender(<HomeLists viewer="test" shelves={source(titles.length)} onOpen={()=>{}}/>);
+  for(const title of titles)expect(await screen.findByRole('button',{name:title.title})).toBeTruthy();
+  expect(readLists(homeListKey('test'))).toEqual(saved);
+  expect(interpretListWithAI).not.toHaveBeenCalled();
 });
 it('creates not-out-yet from chosen lists and removes a title when its release day arrives',async()=>{
   vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(2026,10,12,12));

@@ -1,6 +1,7 @@
 import { usePosterOrder } from "@/hooks/use-poster-order";
 import { reorderVisible } from "@/lib/poster-order";
 import { useProAccess } from "@/hooks/use-pro-access";
+import { useListMetadata } from "@/hooks/use-list-metadata";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Clapperboard, Clock3, ListVideo, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -39,33 +40,22 @@ function SmartShelf({ list, sources, allTitles, onOpen, viewer, onTitleActions }
     refresh();
     return () => { clearInterval(timer); window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", resume); };
   }, [dateSensitive]);
-  const [attempt, retry] = useState(0);
-  const [result, setResult] = useState<Awaited<ReturnType<typeof listMetadata>> | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const candidates = pool.candidates.map(item => item.title);
-    setResult(null);
-    listMetadata(candidates, controller.signal, pool.fields).then(value => {
-      if (!controller.signal.aborted) setResult(value);
-    }).catch(() => { if (!controller.signal.aborted) setResult({facts: new Map(), failed: true}); });
-    return () => controller.abort();
-  }, [pool, attempt, calendar]);
-  const { candidates, missing } = resolveList(list, sources, allTitles, result?.facts ?? new Map(), calendar.today);
+  const result = useListMetadata(pool.candidates.map(item => item.title), pool.fields, `${calendar.today}:${calendar.hour}`);
+  const { candidates, missing } = resolveList(list, sources, allTitles, result.facts, calendar.today);
   const matches = candidates.filter(item => item.verified).map(item => item.title);
   const order = usePosterOrder(matches, viewer, list.id);
   const unknown = candidates.length - matches.length;
-  if (!result) return <p role="status" className="text-sm text-muted-foreground">Checking your saved titles…</p>;
   const sourceNames = list.sources?.flatMap(id => sources.get(id)?.name ?? []);
   const from = sourceNames === undefined ? "All lists" : sourceNames.join(", ") || "No available lists";
   return <>
     <p className="list-source-caption">From: {from}</p>
     {dateSensitive && <p className="text-xs text-muted-foreground">Upcoming first releases · updates as dates change.</p>}
     {missing.size > 0 && <p className="text-xs text-muted-foreground">A source list was removed. You can choose another in Edit rule.</p>}
-    {matches.length ? <PosterRow title={list.name} items={order.titles} onPosterClick={onOpen} onReorder={order.reorder} onMoveRequest={onTitleActions ? (title,anchor) => onTitleActions(list.id,title,anchor) : undefined} /> :
+    {matches.length ? <PosterRow title={list.name} items={order.titles} onPosterClick={onOpen} onReorder={order.reorder} onMoveRequest={onTitleActions ? (title,anchor) => onTitleActions(list.id,title,anchor) : undefined} /> : (result.pending || result.failed) && unknown > 0 ? null :
       <p className="text-sm text-muted-foreground">{unknown ? "No confirmed matches yet." : list.sources === undefined ?
         "No matches in your library yet. Matching titles appear here when you save them." :
         "No matches in the selected lists yet."}</p>}
-    {unknown > 0 && <p role="status" className="text-xs text-muted-foreground">{unknown} {unknown === 1 ? "title is" : "titles are"} missing verified details.{result.failed && <button className="ml-2 py-2 text-primary" onClick={() => retry(n => n + 1)}>Try again</button>}</p>}
+    {result.pending && unknown > 0 ? <p role="status" className="text-xs text-muted-foreground">{matches.length ? "Checking new matches…" : "Checking your saved titles…"}</p> : unknown > 0 && <p role="status" className="text-xs text-muted-foreground">{result.failed ? "Couldn’t finish checking your titles." : `${unknown} ${unknown === 1 ? "title is" : "titles are"} missing verified details.`}{result.failed && <button className="ml-2 py-2 text-primary" onClick={result.retry}>Try again</button>}</p>}
   </>;
 }
 
@@ -96,6 +86,24 @@ export function HomeLists({ viewer, shelves, onOpen, onTitleActions }: Props) {
   const sourceList = useMemo(() => [...shelves, ...lists.filter(l=>pro || l.mode!=="smart")], [shelves, lists, pro]);
   const sources = useMemo(() => new Map(sourceList.map(s => [s.id, s])), [sourceList]);
   const allTitles = useMemo(() => savedTitles(sourceList), [sourceList]);
+  const previousPools = useRef(new Map<string, { fields: string; keys: Set<string> }>());
+  useEffect(() => {
+    const next = new Map<string, { fields: string; keys: Set<string> }>();
+    const controller = new AbortController();
+    if (pro) for (const list of lists) {
+      if (list.mode !== "smart") continue;
+      const pool = resolveList(list, sources, allTitles, new Map());
+      const fields = pool.fields.join(","), old = previousPools.current.get(list.id);
+      next.set(list.id, { fields, keys: new Set(pool.candidates.map(item => titleKey(item.title))) });
+      // Warm only additions to an existing rule, even when its folder is closed.
+      // Opening a new rule handles its initial scan without loading every saved list.
+      if (!old || old.fields !== fields) continue;
+      const additions = pool.candidates.filter(item => !old.keys.has(titleKey(item.title))).map(item => item.title);
+      if (additions.length) void listMetadata(additions, controller.signal, pool.fields, undefined, "background").catch(() => { /* The open list can retry. */ });
+    }
+    previousPools.current = next;
+    return () => controller.abort();
+  }, [lists, sources, allTitles, pro]);
   const sourceOptions = sourceList.filter(s => editor !== "edit" || !active || !dependsOn(s, active, sources));
   const validSources = sourceSelection?.filter(id => sourceOptions.some(s => s.id === id));
   const canSave = !!name.trim() && (mode === "manual" || (!!rule && (validSources === undefined || validSources.length > 0)));

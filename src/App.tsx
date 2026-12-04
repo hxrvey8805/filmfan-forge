@@ -7,6 +7,9 @@ import Dashboard from "./pages/Dashboard";
 import Install from "./pages/Install";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import {lazy, Suspense} from "react";
+const PurchaseLab = lazy(() => import("./pages/PurchaseLab"));
+const AppleSandboxLab = lazy(() => import("./pages/AppleSandboxLab"));
 import { AppSession } from "./components/AppSession";
 import Onboarding from "./pages/Onboarding";
 import { NewAccountGate } from "./components/NewAccountGate";
@@ -17,6 +20,7 @@ import {AIPrivacyProvider} from './components/AIPrivacy';
 import {RecoveryBoundary} from './components/RecoveryBoundary';
 import ResetPassword from './pages/ResetPassword';
 import AccountPrivacy from './pages/AccountPrivacy';
+import SaveProgress from './pages/SaveProgress';
 import {PrivacyNotice,SupportPage} from './pages/PublicInformation';
 const queryClient = new QueryClient();
 
@@ -34,8 +38,11 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/account" element={<AccountPrivacy/>}/>
+          <Route path="/save-progress" element={<SaveProgress/>}/>
           <Route path="/onboarding" element={<Onboarding />} />
           {import.meta.env.MODE === "mobile-preview" && <Route path="/onboarding-preview" element={<Onboarding demo />} />}
+          {(import.meta.env.DEV || import.meta.env.VITE_IAP_LAB === "1") && <Route path="/purchase-lab" element={<Suspense fallback={<p>Loading purchase tests…</p>}><PurchaseLab /></Suspense>} />}
+          {(import.meta.env.DEV || import.meta.env.VITE_IAP_LAB === "1") && <Route path="/apple-sandbox-lab" element={<Suspense fallback={<p>Loading Sandbox tests…</p>}><AppleSandboxLab /></Suspense>} />}
           <Route path="/install" element={<Install />} />
           <Route path="/companion" element={<Navigate to="/dashboard" replace />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

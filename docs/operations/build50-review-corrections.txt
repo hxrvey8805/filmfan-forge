@@ -1,0 +1,31 @@
+Build 50 — App Review corrections (December 4, 2026)
+
+Scope
+- Core app opens as a guest, no email/password required. Onboarding retains Continue with Free.
+- Optional Profile > Keep your progress converts the same guest UUID to an email/password account. Existing logins and data remain intact. Guest data cannot be recovered after losing the session unless the user saved an account.
+- Annual billed total is the largest price on Profile and onboarding; monthly equivalent is secondary. Native prices come from StoreKit.
+- Native subscription buttons use verified purchase delivery and restore; catalogue failures offer retry instead of a permanent coming-soon state.
+- Apple Sandbox is separate from Production. Ordinary TestFlight/App Review guests no longer require operator enrollment.
+- Explicit Restore can move an active Apple-verified subscription from a lost anonymous guest, never another registered/deleted account. No library, XP or collection moves. SQL serializes ownership and optional-account conversion. Refund/renewal recovery resolves the current owner while preserving Apple's signed account token.
+
+Validation
+- 2,007 regression assertions passed before the final recovery-token and restored password-test follow-up.
+- 36 native StoreKit/Focus XCTest cases passed. Xcode purchases only, no charges.
+- 11 real PostgreSQL concurrency/security scenarios passed in a disposable network-isolated container.
+- Source TypeScript app check passed. 171 focused follow-up checks passed after the final changes, including restored password-recovery coverage. The source web build also passed.
+
+Deployment order (stop on failed checks)
+1. Read-only database preflight and backup existing function definitions listed below. Verify AI caps, sales flags, private grants, usage and existing library/XP/collection/purchase rows before and after.
+2. Apply only 20261204120000_guest_purchase_restore.sql and 20261204121000_verified_sandbox_guest_access.sql transactionally. The migration runner may omit only the outer BEGIN/COMMIT if it owns the transaction. Do not replay historical release SQL.
+3. Deploy apple-billing-ledger and delete-account with their reviewed shared dependencies. The scoped ledger supports only four added ownership/restore RPCs. No public direct RPC access is granted.
+4. Deploy the matching packaged Apple verification service to the existing Render host, preserving all credentials, plan, environment and host settings. Health and signed-receipt tests required. Do not create a new host or secret.
+5. Enable anonymous sign-in after the required action-time confirmation. Enable manual identity linking only if required by the existing auth provider for same-user conversion. Preserve all other auth settings. Never enter or choose the user's account password.
+6. Publish the matching client to the existing free CineGeek address and verify guest entry, library access, isolation, early Focus exit and optional-account flow. Do not consume paid AI or award invented XP.
+7. Verify Sandbox purchase/restore on the signed TestFlight candidate. Real purchases remain untested; this phase does not submit or publish an App Store release. Production sales stay disabled pending final review of the live purchase checks.
+
+Migrations preserve every existing row and leave spending controls/normal-user limits unchanged. QA companion retirement, Smart Lists, Focus app blocking, XP rules, pack odds and prices are unchanged.
+
+Rollback before guest purchases: restore backed-up function definitions and previous server/client bundle, disable anonymous sign-in only by explicit authorization. Do not delete any user/session/ledger data. After a restored lineage exists, keep the owner-aware delivery/recovery functions; reverting to legacy UUID-only delivery would strand valid receipts. A client rollback can leave the compatible server migration in place.
+
+Native release provenance
+The frozen build49 includes the shipping native billing integration, previously maintained outside the main source tree. This change tracks its existing native Swift and shared TypeScript service/client/test files so future releases use one reviewed source. It does not enable Xcode labs in a Release build. Generated Supabase schema types are left untouched; reviewed RPCs are in tier-rpc.ts. The shipping Swift integration, native tests/schemes and build50 Info.plist are now tracked alongside the shared source; the private frozen build49 remains unchanged.

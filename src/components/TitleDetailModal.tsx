@@ -6,8 +6,9 @@ import { startingPosition, saveBookmark } from "@/lib/viewing-bookmark";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { MoreHorizontal, ArrowLeft, Armchair } from "lucide-react";
+import { MoreHorizontal, ArrowLeft, Armchair, Clock3, Zap } from "lucide-react";
 import { FocusRoom } from "./FocusRoom";
+import { FocusRewardInfo } from "./FocusRewardInfo";
 import { GeekWardrobe } from "./GeekWardrobe";
 import { PosterArtwork } from "./PosterArtwork";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -289,8 +290,11 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                 ? <div role="status" className="text-xs text-muted-foreground"><p>Episode choices couldn’t load. Your selection is unchanged.</p><Button variant="outline" onClick={() => setCatalogueAttempt(value => value + 1)}>Retry</Button></div>
                 : (seasonState === 'loading' || (selectedSeason && episodeState === 'loading')) && <p role="status" className="text-xs text-muted-foreground">Loading episode choices…</p>)}
 
-              <p className="text-sm text-muted-foreground">{maxRuntime ? `${maxRuntime} minutes · ${maxRuntime} XP for a completed Focus session` : 'No verified runtime yet. If unavailable, you can focus without XP.'}</p>
-              <p className="text-xs text-muted-foreground">One reward per movie or episode every 24 hours. Your timer keeps running until you end it. Focus time does not verify video playback.</p>
+              <div className="room-entry-reward">
+                <span className="room-entry-runtime"><Clock3 size={16} aria-hidden="true" />{maxRuntime ? `${maxRuntime} min` : 'Runtime unavailable'}</span>
+                {maxRuntime && <span className="room-entry-xp"><Zap size={15} aria-hidden="true" />{maxRuntime} XP</span>}
+                <FocusRewardInfo />
+              </div>
               {options}
               <Button ref={roomToggle} disabled={!position || preparing} onClick={enterRoom} className="room-enter">
                 <Armchair size={18} /> Enter room

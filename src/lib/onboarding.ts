@@ -11,7 +11,15 @@ export const annualSavingCents = PRO_PREVIEW.monthlyCents * 12 - PRO_PREVIEW.ann
 export const annualSavingPercent = Math.round(annualSavingCents / (PRO_PREVIEW.monthlyCents * 12) * 100);
 
 export type OnboardingTitle = { id: number; type: 'tv' | 'movie'; title: string; year?: number; posterPath: string };
-export type OnboardingDraft = { step: number; titles: OnboardingTitle[]; plan: 'annual' | 'monthly' };
+export const ONBOARDING_GEEKS = [
+  { look: 'classic', name: 'Classic Geek', label: 'Free' },
+  { look: 'pulp', name: 'Pulp Geek', label: 'Pro preview' },
+  { look: 'spider', name: 'Spider-Geek', label: 'Pro preview' },
+] as const;
+export type OnboardingGeek = typeof ONBOARDING_GEEKS[number]['look'];
+// A tour preference only: never used to grant or equip an account's skin.
+export type OnboardingDraft = { step: number; titles: OnboardingTitle[]; plan: 'annual' | 'monthly'; previewGeek?: OnboardingGeek };
+export const ONBOARDING_STEPS = ['Your watch', 'Your Geek', 'Focus', 'Collect', 'Your plan'] as const;
 export const titleIdentity = (title: Pick<OnboardingTitle, 'id' | 'type'>) => `${title.type}:${title.id}`;
 const poster = (path: string) => `https://image.tmdb.org/t/p/w500/${path}.jpg`;
 export const ONBOARDING_PICKS: OnboardingTitle[] = [
@@ -43,17 +51,20 @@ export function onboardingSearchResults(results: unknown): OnboardingTitle[] {
 }
 export const onboardingDraftKey = (owner: string) => `cinegeek.onboarding.v1.${owner}`;
 export function readOnboardingDraft(owner: string): OnboardingDraft {
-  const empty: OnboardingDraft = { step: 0, titles: [], plan: 'annual' };
+  const empty: OnboardingDraft = { step: 0, titles: [], plan: 'annual', previewGeek: 'classic' };
   try {
     const saved = JSON.parse(localStorage.getItem(onboardingDraftKey(owner)) ?? 'null');
-    if (!saved || !Number.isInteger(saved.step) || saved.step < 0 || saved.step > 3) return empty;
+    if (!saved || !Number.isInteger(saved.step) || saved.step < 0 || saved.step > (saved.flowVersion === 2 ? 4 : 3)) return empty;
     const titles: OnboardingTitle[] = Array.isArray(saved.titles) ? saved.titles.filter(validOnboardingTitle) : [];
-    return { step: saved.step, plan: saved.plan === 'monthly' ? 'monthly' : 'annual',
+    // Keep unfinished picks and plan preferences, but show the new tour from
+    // the beginning rather than skipping new screens using the old step index.
+    return { step: saved.flowVersion === 2 ? saved.step : 0, plan: saved.plan === 'monthly' ? 'monthly' : 'annual',
+      previewGeek: ONBOARDING_GEEKS.find(geek => geek.look === saved.previewGeek)?.look ?? 'classic',
       titles: [...new Map(titles.map(t => [titleIdentity(t), t])).values()].slice(0, 3) };
   } catch { return empty; }
 }
 export function writeOnboardingDraft(owner: string, draft: OnboardingDraft) {
-  try { localStorage.setItem(onboardingDraftKey(owner), JSON.stringify(draft)); } catch { /* Session still works without storage. */ }
+  try { localStorage.setItem(onboardingDraftKey(owner), JSON.stringify({ ...draft, flowVersion: 2 })); } catch { /* Session still works without storage. */ }
 }
 
 // An original fictional micro-scene: no real title's plot or future events are

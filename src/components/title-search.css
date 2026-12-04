@@ -1,0 +1,33 @@
+/* Keep the heading and search field outside the results' scroll area. The
+   complete panel fits above the keyboard, even if iOS pans its viewport. */
+.title-search-dialog[role=dialog] {
+  --search-top-gap: max(12px, env(safe-area-inset-top));
+  --search-bottom-gap: max(12px, env(safe-area-inset-bottom));
+  --search-available-height: max(0px, calc(var(--dialog-viewport-height, 100dvh) - var(--search-top-gap) - var(--search-bottom-gap)));
+  top: calc(var(--dialog-viewport-top, 0px) + var(--search-top-gap) + var(--search-available-height) / 2);
+  left: calc(var(--dialog-viewport-left, 0px) + var(--dialog-viewport-width, 100vw) / 2);
+  transform: translate(-50%, -50%);
+  width: min(672px, calc(var(--dialog-viewport-width, 100vw) - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-width: none;
+  height: min(580px, var(--search-available-height));
+  max-height: var(--search-available-height);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 16px;
+  /* A sliding/scaling focus target can trigger iOS's input scroll adjustment. */
+  animation: none;
+  transition: none;
+}
+.title-search-dialog [data-dialog-title] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.title-search-dialog .title-search-input { min-height: 44px; font-size: 16px; }
+.title-search-results { min-height: 0; }
+.title-search-results [data-radix-scroll-area-viewport] { overscroll-behavior: contain; }
+.title-search-dialog[data-compact=true] { --popup-close-top: 2px; padding: 12px 16px; gap: 12px; }
+.title-search-dialog[data-compact=true] [data-search-description] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .title-search-dialog[role=dialog][data-state=open] { animation: title-search-appear .15s ease-out; }
+  .title-search-dialog[role=dialog][data-state=closed] { animation: title-search-disappear .1s ease-in; }
+  @keyframes title-search-appear { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes title-search-disappear { from { opacity: 1; } to { opacity: 0; } }
+}

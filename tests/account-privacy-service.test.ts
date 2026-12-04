@@ -32,3 +32,13 @@ it('permission checks fail closed on unknown data, errors, or withdrawal',async(
  expect(rpc).toHaveBeenCalledWith('cinegeek_ai_allowed',{p_user:'owner',p_feature:'companion',p_version:'2026-11-17'});
  for(const result of [{data:null,error:null},{data:'true',error:null},{data:true,error:'failure'}]){rpc.mockResolvedValue(result);await expect(aiPermission(rpc,'owner','companion')).rejects.toThrow();}
 });
+it('lets the server-verified guest delete its own data without a nonexistent password',async()=>{
+ const remove=vi.fn().mockResolvedValue(true);
+ const handler=deleteAccountHandler({authenticate:async()=>({id:'guest-owner',anonymous:true,recentlyAuthenticated:false}),remove});
+ expect((await handler(request())).status).toBe(200);expect(remove).toHaveBeenCalledExactlyOnceWith('guest-owner');
+});
+it('never trusts a client claim that a registered account is a guest',async()=>{
+ const remove=vi.fn(),handler=deleteAccountHandler({authenticate:async()=>({id:'registered',anonymous:false,recentlyAuthenticated:false}),remove});
+ expect((await handler(request({confirmation:'DELETE',anonymous:true}))).status).toBe(403);
+ expect((await handler(request())).status).toBe(403);expect(remove).not.toHaveBeenCalled();
+});

@@ -110,7 +110,7 @@ describe('Focus-only public room',()=>{
  it('shows the verified runtime and has no question input or history request',async()=>{
   mock.invoke.mockResolvedValue({data:{runtime:90},error:null});
   await act(async()=>{render(modal());});
-  expect(screen.getByText(/90 minutes · 90 XP/)).toBeTruthy();click('Enter room');
+  expect(screen.getByText('90 min')).toBeTruthy();expect(screen.getByText('90 XP')).toBeTruthy();click('Enter room');
   expect(screen.getByRole('button',{name:'Start focus'})).toBeTruthy();
   expect(screen.queryByRole('textbox')).toBeNull();expect(screen.queryByText(/Chat with Geek/)).toBeNull();
   expect(mock.useCompanion).not.toHaveBeenCalled();expect(mock.invoke.mock.calls.every(([name])=>name==='search-content')).toBe(true);
@@ -120,7 +120,7 @@ describe('Focus-only public room',()=>{
   const view=render(modal());view.rerender(modal({...movie,id:2,title:'Second Film'}));
   await act(async()=>current.resolve({data:{runtime:90},error:null}));
   await act(async()=>old.resolve({data:{runtime:1},error:null}));
-  expect(screen.getByText(/90 minutes · 90 XP/)).toBeTruthy();expect(screen.queryByText(/1 minutes · 1 XP/)).toBeNull();
+  expect(screen.getByText('90 min')).toBeTruthy();expect(screen.getByText('90 XP')).toBeTruthy();expect(screen.queryByText('1 XP')).toBeNull();
  });
  it('requires a specific episode and resets the episode on a season change',async()=>{
   mock.invoke.mockResolvedValue({data:{runtime:45,seasons:[{seasonNumber:1,name:'Season 1'},{seasonNumber:2,name:'Season 2'}],episodes:[{episodeNumber:1,name:'First'},{episodeNumber:2,name:'Second'}]},error:null});
@@ -132,3 +132,11 @@ describe('Focus-only public room',()=>{
   expect(mock.useCompanion).not.toHaveBeenCalled();
  });
 });
+
+// These navigation tests start with app blocking already authorized and selected.
+// Protection/permission transitions are exercised by watch-focus-hook tests.
+vi.mock('@/hooks/use-watch-focus',()=>({useWatchFocus:()=>({
+ seconds:null,running:false,protection:{authorized:true,selectiveAvailable:true,saved:2,paused:0},
+ checking:false,busy:false,starting:false,error:'',recovery:false,useApps:true,canStart:true,
+ reward:null,pendingEnd:null,retryResult:vi.fn(),toggleSession:vi.fn(),restoreAccess:vi.fn(),editApps:vi.fn()
+})}));

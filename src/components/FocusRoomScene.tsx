@@ -94,23 +94,24 @@ function WallGallery() {
   </g>;
 }
 
-function WallClock({ time, running }: { time: string; running: boolean }) {
+function WallClock({ time, running, starting }: { time: string; running: boolean; starting: boolean }) {
   return <g className="room-wall-clock" transform="translate(128 12) rotate(-2 55 24)" textAnchor="middle" aria-hidden="true">
     <rect x="2" y="4" width="108" height="48" rx="8" fill="#211a2b" opacity=".5"/>
     <rect width="108" height="48" rx="8" fill="#24222e" stroke="#433b43" strokeWidth="2.5"/>
     <rect x="3" y="3" width="102" height="42" rx="6" fill="#201e28" stroke="var(--room-accent,#80bdad)" strokeWidth="1.4"/>
-    <circle cx="31" cy="13" r="2.1" fill={running ? "#a0e2ab" : "#887c76"}/>
-    <text x="56" y="16" fill="#ead9b5" fontWeight="650" fontSize="9" letterSpacing="2">FOCUS</text>
+    <circle cx="31" cy="13" r="2.1" fill={running ? "#a0e2ab" : starting ? "#e8c778" : "#887c76"}/>
+    <text x="56" y="16" fill="#ead9b5" fontWeight="650" fontSize={starting ? 7 : 9} letterSpacing={starting ? 1 : 2}>{starting ? 'STARTING' : 'FOCUS'}</text>
     <text x="54" y="38" fill="#ffdf99" fontFamily="ui-monospace, Menlo, monospace" fontWeight="600" fontSize={time.length > 6 ? 17 : 23}
       style={{ fontVariantNumeric: "tabular-nums" }}>{time}</text>
   </g>;
 }
 
-export function FocusRoomScene({ look, running, styleName, time, canUseLamp = false, onToggleFocus }: { look: Outfit; running: boolean; styleName: string; time: string; canUseLamp?: boolean; onToggleFocus?: () => void }) {
+export function FocusRoomScene({ look, running, starting = false, styleName, time, canUseLamp = false, onToggleFocus }: { look: Outfit; running: boolean; starting?: boolean; styleName: string; time: string; canUseLamp?: boolean; onToggleFocus?: () => void }) {
   const prefix = useId().replace(/:/g, "");
   const paint = (name: string) => `url(#${prefix}-${name})`;
   return <svg key={look} className="focus-room-scene" viewBox="0 0 480 480" preserveAspectRatio="xMidYMid meet" role={onToggleFocus ? "group" : "img"}
-    aria-label={(running
+    aria-label={(starting ? "Your geek settles in as Focus prepares to start."
+      : running
       ? "Your geek watches the glowing TV from a cherry-red armchair. The lamp is low and the popcorn is within reach."
       : "Your geek looks at you from a cherry-red armchair. The lamp is warm, the TV is off and the popcorn is ready.") + " Room style: " + styleName + "."}>
     <defs>
@@ -217,7 +218,7 @@ export function FocusRoomScene({ look, running, styleName, time, canUseLamp = fa
 
     {/* Lower the house lights behind the chair, leaving Geek and the snacks readable. */}
     <rect className="room-lights-down" width="480" height="1178" fill="var(--room-shadow, #201b38)" pointerEvents="none"/>
-    <WallClock time={time} running={running}/>
+    <WallClock time={time} running={running} starting={starting}/>
     {/* Oak swivel base and one deep, upholstered seat. */}
     <ellipse cx="292" cy="361" rx="103" ry="17" fill="var(--room-shadow, #3a2b43)" opacity=".47"/>
     <g stroke="#492a37" strokeWidth="2.7" strokeLinejoin="round" strokeLinecap="round">

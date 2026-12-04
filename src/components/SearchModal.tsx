@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Search, Clapperboard, Tv } from "lucide-react";
 import {
   Dialog,
@@ -10,6 +10,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
+import { useDialogViewport } from "@/hooks/use-dialog-viewport";
+import "./title-search.css";
 
 interface Title {
   id: number;
@@ -31,6 +33,8 @@ const SearchModal = ({ open, onOpenChange, onSelect, listType, listName }: Searc
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Title[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const viewport = useDialogViewport(open);
 
   const handleSearch = async (query: string) => {
     setSearchQuery(query);
@@ -67,7 +71,11 @@ const SearchModal = ({ open, onOpenChange, onSelect, listType, listName }: Searc
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-32px)] max-w-2xl max-h-[85dvh] rounded-2xl overflow-y-auto">
+      <DialogContent className="title-search-dialog" style={viewport.style} data-compact={viewport.compact}
+        onOpenAutoFocus={event => {
+          event.preventDefault();
+          searchInput.current?.focus({ preventScroll: true });
+        }}>
         <DialogHeader>
           <DialogTitle>
             {listType === "companion" ? "Focus room" : "Add to " + (
@@ -77,22 +85,22 @@ const SearchModal = ({ open, onOpenChange, onSelect, listType, listName }: Searc
               "Watched"))
             }
           </DialogTitle>
-          <DialogDescription>{listType === "companion" ? "Choose the movie or show you’re watching." : "Find a film or series for your library."}</DialogDescription>
+          <DialogDescription data-search-description>{listType === "companion" ? "Choose the movie or show you’re watching." : "Find a film or series for your library."}</DialogDescription>
         </DialogHeader>
         
-        <div className="space-y-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
+              ref={searchInput}
+              aria-label="Search movies and TV shows"
               placeholder="Search for movies or TV shows..."
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
-              className="pl-9"
-              autoFocus
+              className="title-search-input pl-9"
             />
           </div>
 
-          <ScrollArea className="h-[min(400px,50dvh)]">
+          <ScrollArea className="title-search-results">
             {isSearching ? (
               <div className="text-center py-8 text-muted-foreground">
                 Searching...
@@ -136,7 +144,6 @@ const SearchModal = ({ open, onOpenChange, onSelect, listType, listName }: Searc
               </div>
             )}
           </ScrollArea>
-        </div>
       </DialogContent>
     </Dialog>
   );

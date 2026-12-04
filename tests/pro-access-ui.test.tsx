@@ -12,7 +12,7 @@ import {FocusRoom} from '../src/components/FocusRoom';
 import {HomeLists} from '../src/components/HomeLists';
 import {listMetadata} from '../src/lib/list-metadata';
 import {homeListKey} from '../src/lib/home-list-storage';
-vi.mock('../src/lib/list-metadata',()=>({listMetadata:vi.fn()}));
+vi.mock('../src/lib/list-metadata',()=>({listMetadata:vi.fn(),cachedListMetadata:()=>new Map()}));
 vi.mock('@/integrations/supabase/client',()=>({supabase:{rpc:vi.fn()}}));
 afterEach(()=>{cleanup();localStorage.clear();vi.clearAllMocks();});
 it.each(['free','monthly','annual'] as Plan[])('%s shows accurate entitlements and keeps purchases disabled',plan=>{
@@ -20,7 +20,7 @@ it.each(['free','monthly','annual'] as Plan[])('%s shows accurate entitlements a
  render(<MemoryRouter><ProAccessContext.Provider value={a}><YourPlan allowance={{mode:'monthly',plan,included:plan==='free'?0:15,limit:plan==='free'?0:15,purchased:2,renewsAt:plan==='free'?null:'2026-12-13T00:00:00Z'}}/></ProAccessContext.Provider></MemoryRouter>);
  expect(screen.getByRole('heading',{name:'Your Plan'})).toBeTruthy();expect(screen.queryByText(/purchased questions|AI questions/i)).toBeNull();
  if(plan!=='free')fireEvent.click(screen.getByText('Compare plans'));
- expect(screen.getAllByRole('button',{name:'Purchases coming soon'}).every(b=>(b as HTMLButtonElement).disabled)).toBe(true);
+ expect(screen.getAllByRole('button',{name:/^Choose (Annual|Monthly)$/}).every(b=>(b as HTMLButtonElement).disabled)).toBe(true);
  expect(screen.queryByText('2,000 XP')).toBeNull();expect(screen.queryByText('Level 4')).toBeNull();
 
  expect(screen.getByText(/USD 49.99/)).toBeTruthy();expect(screen.getByText(/USD 4.17/)).toBeTruthy();
