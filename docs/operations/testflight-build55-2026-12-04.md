@@ -12,4 +12,4 @@ Signed export verification passed: bundle identifier, Family Controls, disabled 
 
 Live salesEnabled=false was independently confirmed with the existing disposable guest. The deployment receipt confirms unchanged spending caps. No real-account data edits, AI calls, website publication or App Store submission were made.
 
-Upload succeeded on 2026-12-04 at 18:48:04 UTC. Apple accepted the package for processing. Group assignment is pending the expired App Store Connect browser session being signed back in; build 55 is not yet confirmed available to the tester.
+Upload succeeded on 2026-12-04 at 18:48:04 UTC. Apple completed processing and export compliance was saved. Build 1.0 (55) was added to CineGeek Owner Testing. The group page confirms Testing, expires in 90 days, with 1 tester and 26 builds. TestFlight availability is verified; this does not submit the app for App Store review.
