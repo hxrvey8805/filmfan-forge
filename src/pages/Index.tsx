@@ -16,7 +16,7 @@ import CustomFilterDialog from "@/components/CustomFilterDialog";
 import type { LibraryShelf } from "@/lib/list-sources";
 import { HomeLists } from "@/components/HomeLists";
 import { titleKey } from "@/lib/home-lists";
-import { addLibraryTitle, moveLibraryTitle, LibraryConflictError } from "@/lib/library-title-service";
+import { addLibraryTitle, addOrMoveLibraryTitle, moveLibraryTitle, LibraryConflictError } from "@/lib/library-title-service";
 import { SHELF_LABELS } from "@/lib/library-shelves";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -207,15 +207,18 @@ const Index = () => {
     }
   };
 
-  const addToShelf = async (title: Title, destination: ShelfId) => {
+  const addToShelf = async (title: Title, destination: ShelfId, moveExisting=false) => {
     if (moving.current) return;
     moving.current = true;
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || user.id !== accountId) return;
-      await addLibraryTitle(user.id, title, destination);
+      const result = moveExisting ? await addOrMoveLibraryTitle(user.id,title,destination)
+        : (await addLibraryTitle(user.id,title,destination), {removedFrom:[]});
       await loadUserTitles();
-      toast.success(`Added “${title.title}” to ${SHELF_LABELS[destination]}`);
+      toast.success(result.removedFrom.length
+        ? `Moved “${title.title}” from ${result.removedFrom.map(shelf=>SHELF_LABELS[shelf]).join(' and ')} to ${SHELF_LABELS[destination]}.`
+        : `Added “${title.title}” to ${SHELF_LABELS[destination]}`);
     } catch (error) {
       if (error instanceof LibraryConflictError) toast.info(error.message);
       else toast.error(`Couldn’t add to ${SHELF_LABELS[destination]}. Please try again.`);
@@ -436,10 +439,7 @@ const Index = () => {
       return;
     }
     setShelf(searchModalType);
-    if (searchModalType === "favourite") handleAddToFavourites(title);
-    else if (searchModalType === "watchlist") await handleAddToWatchList(title);
-    else if (searchModalType === "watching") handleAddToCurrentlyWatching(title);
-    else if (searchModalType === "watched") handleAddToWatched(title);
+    await addToShelf(title,searchModalType,true);
   };
 
   if (loading) return <ContentLoading label="Loading your library" />;
