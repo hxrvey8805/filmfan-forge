@@ -236,7 +236,7 @@ export function HomeLists({ viewer, shelves, onOpen, onTitleActions }: Props) {
     <Dialog open={deleting && !!selected} onOpenChange={open => { setDeleting(open); if (!open) focusList(active); }}><DialogContent><DialogHeader><DialogTitle>Delete {selected?.name}?</DialogTitle><DialogDescription>Your library titles stay on their shelves.</DialogDescription></DialogHeader>
       <Button variant="outline" onClick={() => { setDeleting(false); focusList(active); }}>Keep list</Button><Button variant="destructive" onClick={() => {if (save(rows => rows.filter(l => l.id !== active))) {setDeleting(false);setActive(null);focusList(null);}}}>Delete list</Button></DialogContent></Dialog>
     <SearchModal open={searching} onOpenChange={setSearching} listType="watchlist" listName={selected?.name} onSelect={title => {
-      save(rows => rows.map(l => l.id === active && l.mode === "manual" ? {...l, titles: uniqueTitles([...l.titles, title])} : l));
+      save(rows => rows.map(l => l.id === active && l.mode === "manual" && !l.titles.some(t => titleKey(t) === titleKey(title)) ? {...l, titles: [title, ...l.titles]} : l));
     }}/>
   </section>;
 }

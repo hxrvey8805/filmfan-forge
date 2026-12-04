@@ -8,6 +8,7 @@ import { AIPrivacyProvider } from '../src/components/AIPrivacy';
 import { supabase as preview } from '../src/preview/client';
 import { completeOnboarding } from '../src/lib/onboarding-service';
 import { homeListKey } from '../src/lib/home-list-storage';
+import { posterOrderKey } from '../src/lib/poster-order';
 
 vi.mock('@/integrations/supabase/client', async () => import('../src/preview/client'));
 const title = {id:335984,title:'Blade Runner 2049',type:'movie' as const,posterPath:'',year:2017};
@@ -157,4 +158,30 @@ it('retains the original title and progress when the atomic move fails',async()=
  vi.spyOn(preview,'rpc').mockImplementation(async(name,args)=>name==='move_cinegeek_library_title'?{data:null,error:{message:'Offline'}}:original(name,args));
  await home();await searchAdd('Watched','Add to Watched');
  expect(await records()).toEqual(before);expect(success).not.toHaveBeenCalled();expect(error).toHaveBeenCalled();
+});
+
+const visibleTitles = () => Array.from(screen.getByRole('tabpanel').querySelectorAll('[data-reorder-key]')).map(node=>node.getAttribute('data-reorder-key'));
+it.each([
+ ['Watch list','Add to Watch List','watchlist'],['Watching','Add to Currently Watching','watching'],
+ ['Favourites','Add to Favourites','favourite'],['Watched','Add to Watched','watched'],
+])('places new + additions first in %s and keeps that order after reopening',async(label,button,shelf)=>{
+ await preview.from('user_titles').delete().eq('title_id',title.id);
+ for (const id of [801,802]) await preview.from('user_titles').insert({user_id:owner,title_id:id,type:'movie',title:'Existing '+id,list_type:shelf});
+ const key=posterOrderKey(owner,'shelf:'+shelf);
+ localStorage.setItem(key,JSON.stringify(['movie:802','movie:335984','movie:801']));
+ await home();tab(label);const before=visibleTitles();await searchAdd(label,button);
+ expect(visibleTitles()).toEqual(['movie:335984',...before]);
+ cleanup();await home();tab(label);expect(visibleTitles()).toEqual(['movie:335984',...before]);
+});
+it.each(['plus','menu'])('moves a title to the front using %s without changing compatible Favourites order',async(method)=>{
+ await preview.from('user_titles').delete().eq('title_id',title.id);await add('watching');await add('favourite');
+ for(const id of [801,802]) await preview.from('user_titles').insert({user_id:owner,title_id:id,type:'movie',title:'Existing '+id,list_type:'watched'});
+ localStorage.setItem(posterOrderKey(owner,'shelf:watched'),JSON.stringify(['movie:802','movie:335984','movie:801']));
+ const favouriteKey=posterOrderKey(owner,'shelf:favourite'),favouriteOrder=JSON.stringify(['movie:801','movie:335984']);
+ localStorage.setItem(favouriteKey,favouriteOrder);
+ await home();tab('Watched');const before=visibleTitles();
+ if(method==='plus')await searchAdd('Watched','Add to Watched');else{tab('Watching');await choose('Watched');tab('Watched');}
+ expect(visibleTitles()).toEqual(['movie:335984',...before]);
+ expect(localStorage.getItem(favouriteKey)).toBe(favouriteOrder);
+ expect(await shelves()).toEqual(['favourite','watched']);
 });

@@ -6,6 +6,8 @@ import type { RecommendationFeed } from '@/lib/recommendations';
 import { loadRecommendationFeeds } from '@/lib/tmdb-recommendations';
 import { titleKey } from '@/lib/home-lists';
 import { saveRecommendedTitle } from '@/lib/recommendation-service';
+import { placePosterFirst } from '@/lib/poster-order';
+import { toast } from 'sonner';
 
 export type RecommendationFetch = (title:LibraryTitle,signal:AbortSignal,kind?:'recommendations'|'upcoming')=>Promise<LibraryTitle[]>;
 type Props = { viewer:string; favourites:LibraryTitle[]; watchlist:LibraryTitle[]; library:LibraryTitle[];
@@ -52,6 +54,8 @@ export function LibraryRecommendations({ viewer, favourites, watchlist, library,
   },[viewer]);
   async function save(title:LibraryTitle, shelf:'watchlist'|'watched') {
     await saveRecommendedTitle(viewer,title,shelf);
+    try { placePosterFirst(viewer,'shelf:'+shelf,title); }
+    catch { toast.error('Title saved, but its position couldn’t be saved on this device.'); }
     await onRefresh();
   }
   async function refreshRecommendations() {

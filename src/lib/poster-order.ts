@@ -1,6 +1,13 @@
 import { titleKey, type LibraryTitle } from "./home-lists";
 
 export const posterOrderKey = (viewer: string, list: string) => `cinegeek.poster-order.v1.${viewer}.${list}`;
+export const posterOrderChanged = "cinegeek:poster-order";
+// Only call after a successful save. Keep every other title in its existing order.
+export function placePosterFirst(viewer: string, list: string, title: LibraryTitle) {
+  const key = posterOrderKey(viewer, list), first = titleKey(title);
+  localStorage.setItem(key, JSON.stringify([first, ...readPosterOrder(key).filter(item => item !== first)]));
+  window.dispatchEvent(new CustomEvent(posterOrderChanged, { detail: key }));
+}
 export function readPosterOrder(key: string): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
