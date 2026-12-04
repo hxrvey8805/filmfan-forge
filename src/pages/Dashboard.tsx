@@ -128,18 +128,18 @@ const Dashboard = () => {
             <span className="text-xl font-bold tracking-[-0.06em]">cine<span className="text-primary">geek</span><span className="text-primary">.</span></span>
           </button>
           <button onClick={() => selectTab("play", "store")} disabled={isGamePlaying}
-            className="flex items-center gap-2 rounded-full border border-white/10 px-3 text-xs text-muted-foreground" aria-label="Open XP store">
+            className="flex items-center gap-2 rounded-full border border-white/10 px-3 text-sm text-muted-foreground" aria-label="Open XP store">
             <Zap className="w-4 h-4 text-primary" /><span className="text-foreground tabular-nums">{xp.toLocaleString()} XP</span>
           </button>
         </div>
       </header>
-      {import.meta.env.MODE === "mobile-preview" && <div className="text-center py-1.5 bg-primary/5 text-[10px] tracking-[0.14em] uppercase text-muted-foreground border-b border-white/5">Design preview · Sample library</div>}
+      {import.meta.env.MODE === "mobile-preview" && <div className="text-center py-1.5 bg-primary/5 text-[10px] tracking-[0.14em] uppercase text-muted-foreground border-b border-white/5">Preview · Sample library · Live TMDB picks</div>}
       <GeekViewer.Provider value={viewerId}>
       <main id="app-content" className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 sm:pt-8 pb-8">
         {activeTab === "home" && <Index key={viewerId} />}
         {activeTab === "play" && (playView === "game" || playView === "packs" || playView === "store" ? <div className="arcade-page">
           <Button variant="ghost" disabled={isGamePlaying} onClick={() => selectTab("play")} className="mb-2 -ml-3 gap-1.5 text-muted-foreground"><ArrowLeft className="w-4 h-4" />Back to Play</Button>
-          {isGamePlaying && <p className="text-xs text-primary mb-4" role="status">Finish your game to switch screens.</p>}
+          {isGamePlaying && <p className="text-sm text-primary mb-4" role="status">Finish your game to switch screens.</p>}
           {playView === "game" ? <>
             {import.meta.env.MODE === "mobile-preview" && <p className="mb-4 text-center text-sm text-muted-foreground">Practice with sample cast credits. Preview rewards are sample data.</p>}
             <DailyPuzzle />
@@ -154,7 +154,7 @@ const Dashboard = () => {
             aria-current={activeTab === id ? "page" : undefined} title={isGamePlaying && activeTab !== id ? "Finish your game to switch screens" : undefined}
             className={`nav-destination ${activeTab === id ? "text-primary" : "text-muted-foreground"} disabled:opacity-30`}>
             <span className={`rounded-2xl px-6 py-1.5 ${activeTab === id ? "bg-primary/10" : ""}`}><Icon className="w-[22px] h-[22px]" strokeWidth={activeTab === id ? 2.3 : 1.7} /></span>
-            <span className="text-[11px] font-medium">{label}</span>
+            <span className="text-xs font-medium">{label}</span>
           </button>)}
         </div>
       </nav>

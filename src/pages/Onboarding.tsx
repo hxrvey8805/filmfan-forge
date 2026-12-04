@@ -77,7 +77,7 @@ function RewardsPreview() {
   </>;
 }
 
-function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
+function OnboardingFlow({ owner, demo, guest }: { owner: string; demo: boolean; guest: boolean }) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<OnboardingDraft>(() => readOnboardingDraft(owner));
   const [query, setQuery] = useState('');
@@ -157,6 +157,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
     <div className="onboarding-shell">
       <header className="onboarding-top">
         {step > 0 ? <button className="onboarding-back" aria-label="Previous step" disabled={waiting} onClick={() => go(step - 1)}><ArrowLeft size={20} /></button>
+          : guest ? <button type="button" className="onboarding-back" aria-label="Back to welcome" disabled={waiting} onClick={() => navigate('/')}><ArrowLeft size={20} /></button>
           : <img className="onboarding-mark" src="/cinegeek-mark.svg" alt="CineGeek" />}
         <div className="onboarding-progress" role="progressbar" aria-label="Getting started" aria-valuemin={1} aria-valuemax={ONBOARDING_STEPS.length} aria-valuenow={step + 1} aria-valuetext={`${step + 1} of ${ONBOARDING_STEPS.length}: ${ONBOARDING_STEPS[step]}`}>
           {ONBOARDING_STEPS.map((name, i) => <span key={name} data-filled={i <= step} />)}
@@ -246,6 +247,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
       <footer className="onboarding-footer">
         {error && <p className="onboarding-error" role="alert">{error}</p>}
         {step === 0 && <><button className="onboarding-primary" onClick={() => go(1)}>{titles.length ? `Continue with ${titles.length} ${titles.length === 1 ? 'pick' : 'picks'}` : 'Continue'}<ArrowRight size={19} /></button>{!titles.length && <button className="onboarding-subtle" onClick={() => go(1)}>I’ll add titles later</button>}</>}
+        {step === 0 && guest && <Link className="onboarding-subtle onboarding-sign-in" to="/auth">Already have an account? Sign in</Link>}
         {step === 1 && <button className="onboarding-primary" onClick={() => go(2)}>Meet your Focus Room <ArrowRight size={19} /></button>}
         {step === 2 && <button className="onboarding-primary" onClick={() => go(3)}>See what you can earn <ArrowRight size={19} /></button>}
         {step === 3 && <button className="onboarding-primary" onClick={() => go(4)}>Continue <ArrowRight size={19} /></button>}
@@ -264,5 +266,5 @@ export default function Onboarding({ demo = false }: { demo?: boolean }) {
   if (!viewer && !preview) return <Navigate to="/" replace />;
   if (viewer && !preview && !needsOnboarding(viewer)) return <Navigate to="/dashboard" replace />;
   const owner = preview ? 'design-onboarding-tour' : viewer!.id;
-  return <OnboardingFlow key={owner} owner={owner} demo={preview} />;
+  return <OnboardingFlow key={owner} owner={owner} demo={preview} guest={!preview && !!viewer?.is_anonymous} />;
 }

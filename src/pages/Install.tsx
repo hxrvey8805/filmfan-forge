@@ -89,7 +89,7 @@ const Install = () => {
               <Download className="w-5 h-5 mr-2" />
               Install App
             </Button>
-            <p className="text-xs text-center text-muted-foreground">
+            <p className="text-sm text-center text-muted-foreground">
               Home screen access • Full screen experience
             </p>
           </div>

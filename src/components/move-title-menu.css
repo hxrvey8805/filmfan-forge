@@ -151,6 +151,7 @@
 .move-title-option[data-move-option="shelf:watching"] { --shelf-ink: #a3e5d3; --shelf-wash: #293b37; }
 .move-title-option[data-move-option="shelf:favourite"] { --shelf-ink: #f4b7c7; --shelf-wash: #3d2e38; }
 .move-title-option[data-move-option="shelf:watched"] { --shelf-ink: #c6c4ed; --shelf-wash: #333344; }
+.move-title-option[data-move-option="recommendation:hide"] { --shelf-ink: #c4c8cf; --shelf-wash: #30343b; }
 
 .move-title-icon {
   display: grid;

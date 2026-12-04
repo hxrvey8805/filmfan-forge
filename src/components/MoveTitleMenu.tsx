@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
-import { ArrowUpRight, Bookmark, CircleCheck, Heart, ListVideo, Play, MessageSquare, Trash2 } from "lucide-react";
+import { ArrowUpRight, Bookmark, CircleCheck, EyeOff, Heart, ListVideo, Play, MessageSquare, Trash2 } from "lucide-react";
 import type { LibraryTitle } from "@/lib/home-lists";
 import { CineGeekFrames } from "./GlassesWithLenses";
 import { PosterArtwork } from "./PosterArtwork";
@@ -12,8 +12,9 @@ export type MoveTarget = { id: string; label: string; personal?: boolean; alread
 export type MoveRequest = { title: LibraryTitle; source: string; sourceLabel?: string; anchor: HTMLElement; targets: MoveTarget[] };
 const icons = { "shelf:watchlist": Bookmark, "shelf:watching": Play, "shelf:favourite": Heart, "shelf:watched": CircleCheck };
 
-export function MoveTitleMenu({ request, onClose, onMove, onRemove, onOpen }: {
+export function MoveTitleMenu({ request, onClose, onMove, onRemove, onOpen, onNotInterested, fallbackFocus }: {
   request: MoveRequest; onClose: () => void; onMove: (target: MoveTarget) => void; onRemove?: () => void; onOpen?: () => void;
+  onNotInterested?: () => void; fallbackFocus?: () => HTMLElement | null;
 }) {
   const [confirmRemoval, setConfirmRemoval] = useState(false);
   const shelves = request.targets.filter(target => !target.personal);
@@ -42,7 +43,7 @@ export function MoveTitleMenu({ request, onClose, onMove, onRemove, onOpen }: {
           }}
           onCloseAutoFocus={event => {
             event.preventDefault();
-            const anchor = request.anchor.isConnected ? request.anchor : document.querySelector<HTMLElement>('.library-tab[aria-selected="true"]');
+            const anchor = request.anchor.isConnected ? request.anchor : fallbackFocus?.() ?? document.querySelector<HTMLElement>('.library-tab[aria-selected="true"]');
             anchor?.focus({ preventScroll: true });
           }}>
           <header className="move-title-header">
@@ -52,11 +53,11 @@ export function MoveTitleMenu({ request, onClose, onMove, onRemove, onOpen }: {
             </div>}
             <div className="move-title-poster"><PosterArtwork src={request.title.posterPath} type={request.title.type} /></div>
             <div className="move-title-copy">
-              <div className="move-title-kicker"><CineGeekFrames aria-hidden="true" />Move to list</div>
+              <div className="move-title-kicker"><CineGeekFrames aria-hidden="true" />{onNotInterested ? 'Picked by your Geek' : 'Move to list'}</div>
               <Dialog.Title>{request.title.title}</Dialog.Title>
               <p>{request.title.type === "tv" ? "TV series" : "Movie"}{request.title.year ? " · " + request.title.year : ""}</p>
             </div>
-            <Dialog.Close asChild><PopupClose className="move-title-close" aria-label="Cancel move"/></Dialog.Close>
+            <Dialog.Close asChild><PopupClose className="move-title-close" aria-label={onNotInterested ? 'Close title options' : 'Cancel move'}/></Dialog.Close>
           </header>
           <div className="move-title-choices">
             {confirmRemoval ? <div className="move-title-confirm">
@@ -67,6 +68,9 @@ export function MoveTitleMenu({ request, onClose, onMove, onRemove, onOpen }: {
             </div> : <>
             {onOpen && <button className="move-title-option" onClick={onOpen}><span className="move-title-icon"><MessageSquare size={17}/></span><span className="move-title-label">Focus room</span><ArrowUpRight className="move-title-arrow" size={15}/></button>}
             {shelves.map(destinationRow)}
+            {onNotInterested && <button type="button" className="move-title-option" data-move-option="recommendation:hide" onClick={onNotInterested}>
+              <span className="move-title-icon"><EyeOff size={17} aria-hidden="true" /></span><span className="move-title-label">Not interested</span>
+            </button>}
             {onRemove && <button className="move-title-option move-title-delete" onClick={() => setConfirmRemoval(true)}>
               <span className="move-title-icon"><Trash2 size={17} aria-hidden="true"/></span><span className="move-title-label">Remove from list</span>
             </button>}
@@ -76,7 +80,7 @@ export function MoveTitleMenu({ request, onClose, onMove, onRemove, onOpen }: {
             </>}
             </>}
           </div>
-          <Dialog.Description className="sr-only">Choose a list for this title, or remove it from the current list.</Dialog.Description>
+          <Dialog.Description className="sr-only">{onNotInterested ? 'Add this title to Watchlist or Watched, or hide it from your recommendations.' : 'Choose a list for this title, or remove it from the current list.'}</Dialog.Description>
         </Dialog.Content>
       </div>
     </Dialog.Portal>

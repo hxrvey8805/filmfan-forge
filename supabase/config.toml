@@ -1,5 +1,9 @@
 project_id = "pginaazhujdtcjonxjrh"
 
+# Auth.getUser and owner-scoped seed checks run in the handler, including guests.
+[functions.title-recommendations]
+verify_jwt = false
+
 [functions.spoiler-free-companion]
 verify_jwt = false
 

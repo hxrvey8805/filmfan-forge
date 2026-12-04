@@ -49,13 +49,13 @@ function SmartShelf({ list, sources, allTitles, onOpen, viewer, onTitleActions }
   const from = sourceNames === undefined ? "All lists" : sourceNames.join(", ") || "No available lists";
   return <>
     <p className="list-source-caption">From: {from}</p>
-    {dateSensitive && <p className="text-xs text-muted-foreground">Upcoming first releases · updates as dates change.</p>}
-    {missing.size > 0 && <p className="text-xs text-muted-foreground">A source list was removed. You can choose another in Edit rule.</p>}
+    {dateSensitive && <p className="text-sm text-muted-foreground">Upcoming releases, kept up to date.</p>}
+    {missing.size > 0 && <p className="text-sm text-muted-foreground">A source list was removed. You can choose another in Edit rule.</p>}
     {matches.length ? <PosterRow title={list.name} items={order.titles} onPosterClick={onOpen} onReorder={order.reorder} onMoveRequest={onTitleActions ? (title,anchor) => onTitleActions(list.id,title,anchor) : undefined} /> : (result.pending || result.failed) && unknown > 0 ? null :
       <p className="text-sm text-muted-foreground">{unknown ? "No confirmed matches yet." : list.sources === undefined ?
         "No matches in your library yet. Matching titles appear here when you save them." :
         "No matches in the selected lists yet."}</p>}
-    {result.pending && unknown > 0 ? <p role="status" className="text-xs text-muted-foreground">{matches.length ? "Checking new matches…" : "Checking your saved titles…"}</p> : unknown > 0 && <p role="status" className="text-xs text-muted-foreground">{result.failed ? "Couldn’t finish checking your titles." : `${unknown} ${unknown === 1 ? "title is" : "titles are"} missing verified details.`}{result.failed && <button className="ml-2 py-2 text-primary" onClick={result.retry}>Try again</button>}</p>}
+    {result.pending && unknown > 0 ? <p role="status" className="text-sm text-muted-foreground">{matches.length ? "Checking new matches…" : "Checking your saved titles…"}</p> : unknown > 0 && <p role="status" className="text-sm text-muted-foreground">{result.failed ? "Couldn’t finish checking your titles." : `${unknown} ${unknown === 1 ? "title is" : "titles are"} waiting for more title details.`}{result.failed && <button className="ml-2 py-2 text-primary" onClick={result.retry}>Try again</button>}</p>}
   </>;
 }
 
@@ -171,7 +171,7 @@ export function HomeLists({ viewer, shelves, onOpen, onTitleActions }: Props) {
     {legacy && <button onClick={importLegacy} className="lists-more">Import older lists from this device</button>}
     {!lists.length && <div className="lists-empty">
       <span className="list-tile" aria-hidden="true"><ListVideo size={21} /></span>
-      <p>Pick your own Friday lineup, or let a Pro Smart List collect horror movies as you save them.</p>
+      <p>Create your own list, or let Smart Lists organise your saved titles with Pro.</p>
     </div>}
     <div className="lists-stack">{visibleLists.map(list => {
       const smart = list.mode === "smart";
@@ -212,9 +212,9 @@ export function HomeLists({ viewer, shelves, onOpen, onTitleActions }: Props) {
       }} className="list-editor w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
       <DialogHeader><DialogTitle ref={editorHeading} tabIndex={-1}>{editor === "edit" ? "Edit list" : "New list"}</DialogTitle><DialogDescription>Saved for your profile on this device.</DialogDescription></DialogHeader>
       <div className="list-editor-fields"><div><label htmlFor="home-list-name" className="text-sm font-medium">List name</label><Input id="home-list-name" className="mt-1 text-base" maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Friday options"/>
-        {editor === "new" && !name.trim() && <div className="mt-2 flex flex-wrap gap-1.5">{examples.map(s => <button key={s} className="rounded-full bg-muted px-2.5 py-1.5 text-xs" onClick={() => {setName(s);setRequest(null);setConfirmedRule(null);setChoice(null);}}>{s}</button>)}</div>}</div>
+        {editor === "new" && !name.trim() && <div className="mt-2 flex flex-wrap gap-1.5">{examples.map(s => <button key={s} className="rounded-full bg-muted px-2.5 py-1.5 text-sm" onClick={() => {setName(s);setRequest(null);setConfirmedRule(null);setChoice(null);}}>{s}</button>)}</div>}</div>
       <div className="grid grid-cols-2 gap-2" aria-label="List type">{(["manual","smart"] as const).map(m => <Button key={m} aria-pressed={mode === m} variant={mode === m ? "secondary" : "outline"} onClick={() => {if(m==="smart"&&!pro){toast.info("Smart Lists are a Pro feature. View Your Plan in Profile.");return;}setChoice(m);}}>{m === "smart" ? <Sparkles size={15}/> : <ListVideo size={15}/>} {m === "smart" ? pro ? "Smart match" : "Smart match · Pro" : "Pick titles"}</Button>)}</div>
-      {mode === "smart" ? <>{showRequest && <div><label htmlFor="smart-list-request" className="text-sm font-medium">What belongs in this list?</label><Input id="smart-list-request" className="mt-1 text-base" maxLength={160} value={criteria} onChange={event => {setRequest(event.target.value);setConfirmedRule(null);}} placeholder="e.g. action, comedy movies, films starring Tom Hanks"/><p className="mt-1 text-xs text-muted-foreground">Use the name, or give your list a nickname and describe it here.</p></div>}
+      {mode === "smart" ? <>{showRequest && <div><label htmlFor="smart-list-request" className="text-sm font-medium">What belongs in this list?</label><Input id="smart-list-request" className="mt-1 text-base" maxLength={160} value={criteria} onChange={event => {setRequest(event.target.value);setConfirmedRule(null);}} placeholder="e.g. action, comedy movies, films starring Tom Hanks"/><p className="mt-1 text-sm text-muted-foreground">Describe the films or shows you want to collect.</p></div>}
         <SmartListInterpretation key={viewer + ":" + criteria} viewer={viewer} request={criteria} rule={rule} onResolve={value => setConfirmedRule({request:criteria,rule:value})} onRefine={() => {
           setShowRequest(true);setRequest(criteria);setConfirmedRule(null);
           requestAnimationFrame(() => document.getElementById("smart-list-request")?.focus());
@@ -224,7 +224,7 @@ export function HomeLists({ viewer, shelves, onOpen, onTitleActions }: Props) {
         <SmartListSources options={sourceOptions} selected={validSources} onChange={setSourceSelection} /></> :
         <div><p className="text-sm text-muted-foreground mb-1">Choose from your library · {picked.length} selected</p>
         {allTitles.length > 8 && <Input aria-label="Filter your library" className="mb-2 text-base" placeholder="Find in your library" value={titleQuery} onChange={e => setTitleQuery(e.target.value)} />}
-        <div className="list-editor-picks">{!candidates.length && <p className="text-xs text-muted-foreground py-2">{titleQuery ? "No titles match your search." : "You can add a title after creating your list."}</p>}{candidates.map(t => {
+        <div className="list-editor-picks">{!candidates.length && <p className="text-sm text-muted-foreground py-2">{titleQuery ? "No titles match your search." : "You can add a title after creating your list."}</p>}{candidates.map(t => {
           const checked = picked.some(p => titleKey(p) === titleKey(t));
           return <button key={titleKey(t)} aria-pressed={checked} onClick={() => { setChoice("manual"); setPicked(checked ? picked.filter(p => titleKey(p) !== titleKey(t)) : [...picked, t]); }} className="flex w-full items-center gap-2 border-b border-white/5 py-2 text-left text-sm">
             <span className={'grid h-5 w-5 shrink-0 place-items-center rounded border ' + (checked ? 'border-primary text-primary' : 'border-white/20')}>{checked && <Check size={14}/>}</span><span>{t.title} <small className="text-muted-foreground">{t.year} · {t.type === "tv" ? "Series" : "Movie"}</small></span></button>;

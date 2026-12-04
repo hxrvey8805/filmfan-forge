@@ -53,7 +53,7 @@
 }
 .welcome-actions :first-child { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
 .welcome-actions button:disabled { opacity: .65; }
-.welcome-guest-note { color: #b2c1c5; font-size: .8rem; }
+.welcome-guest-note { color: #b2c1c5; font-size: 14px; }
 .welcome-error { margin-top: 1rem; font-size: .875rem; color: #f1b1aa; }
 .welcome-actions a:focus-visible { outline: 3px solid #a0e8d2; outline-offset: 3px; }
 @media (max-height: 600px) {

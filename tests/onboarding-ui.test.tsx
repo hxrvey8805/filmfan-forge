@@ -3,23 +3,28 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import Onboarding from '../src/pages/Onboarding';
+import Home from '../src/pages/Home';
 import { NewAccountGate } from '../src/components/NewAccountGate';
 import { ONBOARDING_KEY, ONBOARDING_PICKS, onboardingDraftKey, readOnboardingDraft, writeOnboardingDraft } from '../src/lib/onboarding';
-const state = vi.hoisted(() => ({ viewer: { id: 'owner', user_metadata: {} as Record<string, unknown> }, invoke: vi.fn(), complete: vi.fn() }));
+const state = vi.hoisted(() => ({ viewer: { id: 'owner', is_anonymous: false, user_metadata: {} as Record<string, unknown> }, invoke: vi.fn(), complete: vi.fn(), begin: vi.fn() }));
 vi.mock('@/hooks/use-viewer-session', () => ({ useViewerSession: () => state.viewer }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: state.invoke } } }));
 vi.mock('@/hooks/use-apple-purchases', () => ({ useApplePurchases: () => ({ ready: {sales: false, restore: false}, prices: [], busy: false, environment: null, message: '' }) }));
 vi.mock('@/lib/onboarding-service', () => ({ completeOnboarding: state.complete }));
+vi.mock('@/lib/guest-session', () => ({ startGuestSession: state.begin }));
 vi.mock('@/components/GeekAvatar', () => ({ GeekAvatar: ({ look }: { look: string }) => <span data-outfit={look} aria-hidden="true" /> }));
 function open(path = '/onboarding') {
   return render(<MemoryRouter initialEntries={[path]}><NewAccountGate><Routes>
+    <Route path="/" element={<Home />} />
+    <Route path="/auth" element={<h1>Existing account sign-in</h1>} />
     <Route path="/onboarding" element={<Onboarding />} />
     <Route path="/dashboard" element={<p>Watching library</p>} />
   </Routes></NewAccountGate></MemoryRouter>);
 }
 beforeEach(() => {
   localStorage.clear(); vi.resetAllMocks(); window.scrollTo = vi.fn();
-  state.viewer = { id: 'owner', user_metadata: { [ONBOARDING_KEY]: 0 } };
+  state.viewer = { id: 'owner', is_anonymous: false, user_metadata: { [ONBOARDING_KEY]: 0 } };
+  state.begin.mockResolvedValue('owner');
   state.complete.mockImplementation(async () => { state.viewer.user_metadata = { [ONBOARDING_KEY]: 1 }; });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -27,6 +32,34 @@ it('routes new sign-ins to onboarding while existing accounts keep their Home', 
   open('/dashboard'); expect(screen.getByRole('heading', { name: /What are you watching/ })).toBeTruthy();
   cleanup(); state.viewer.user_metadata = {}; open('/dashboard');
   expect(screen.getByText('Watching library')).toBeTruthy();
+});
+it('lets a guest return to welcome and sign in without clearing or completing their draft', () => {
+  state.viewer.is_anonymous = true; open();
+  fireEvent.click(screen.getByRole('button', { name: 'Select The Batman' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to welcome' }));
+  expect(screen.getByRole('button', { name: 'Get started' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('link', { name: 'Already have an account? Sign in' }));
+  expect(screen.getByRole('heading', { name: 'Existing account sign-in' })).toBeTruthy();
+  expect(readOnboardingDraft('owner').titles).toEqual([ONBOARDING_PICKS[1]]);
+  expect(state.viewer.id).toBe('owner');
+  expect(state.complete).not.toHaveBeenCalled();
+  expect(state.begin).not.toHaveBeenCalled();
+});
+it('resumes the same guest picks after returning to welcome and choosing Get started again', async () => {
+  state.viewer.is_anonymous = true; open();
+  fireEvent.click(screen.getByRole('button', { name: 'Select Gladiator' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to welcome' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
+  await screen.findByRole('heading', { name: /What are you watching/ });
+  expect(screen.getByRole('button', { name: 'Select Gladiator' }).getAttribute('aria-pressed')).toBe('true');
+  expect(state.begin).toHaveBeenCalledTimes(1);
+  expect(state.complete).not.toHaveBeenCalled();
+});
+it('offers direct existing-account sign-in from the first guest step', () => {
+  state.viewer.is_anonymous = true; open();
+  fireEvent.click(screen.getByRole('link', { name: 'Already have an account? Sign in' }));
+  expect(screen.getByRole('heading', { name: 'Existing account sign-in' })).toBeTruthy();
+  expect(state.complete).not.toHaveBeenCalled();
 });
 it('keeps three picks on back navigation and offers three explicitly labelled Geek previews', () => {
   open();

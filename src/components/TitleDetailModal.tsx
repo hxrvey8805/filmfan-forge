@@ -234,7 +234,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
           <div className="min-w-0 flex-1 pl-1">
             <DialogTitle className="text-sm truncate">{title.title}</DialogTitle>
             <DialogDescription className="sr-only">Choose your episode and enjoy a Focus session with your Geek.</DialogDescription>
-            <p className="text-xs text-muted-foreground mt-1 truncate">{inRoom ? `Screening room · ${episodeLabel}` : "Your Focus room"}</p>
+            <p className="text-sm text-muted-foreground mt-1 truncate">{inRoom ? `Screening room · ${episodeLabel}` : "Your Focus room"}</p>
           </div>
           {listAction && <DropdownMenu><DropdownMenuTrigger asChild>
             <button aria-label="Title options" className="grid place-items-center rounded-full text-muted-foreground hover:bg-white/5"><MoreHorizontal size={20} /></button>
@@ -251,7 +251,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
               {title.type === "tv" && (
                 <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <label htmlFor="companion-season" className="text-xs text-muted-foreground">Season</label>
+                    <label htmlFor="companion-season" className="text-sm text-muted-foreground">Season</label>
                     <Select value={selectedSeason} disabled={seasonState !== 'ready'} onValueChange={value => {
                       changePosition({ ...point, seasonNumber: Number(value), episodeNumber: undefined, seconds: 0 });
                     }}>
@@ -268,7 +268,7 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <label htmlFor="companion-episode" className="text-xs text-muted-foreground">Episode</label>
+                    <label htmlFor="companion-episode" className="text-sm text-muted-foreground">Episode</label>
                     <Select value={selectedEpisode} disabled={!selectedSeason || episodeState !== 'ready'} onValueChange={value => {
                       changePosition({ ...point, episodeNumber: Number(value), seconds: 0 });
                     }}>
@@ -287,8 +287,8 @@ const TitleDetailModalContent = ({ title, viewer, open, onOpenChange, onAddToFav
                 </div>
               )}
               {title.type === 'tv' && (catalogueError
-                ? <div role="status" className="text-xs text-muted-foreground"><p>Episode choices couldn’t load. Your selection is unchanged.</p><Button variant="outline" onClick={() => setCatalogueAttempt(value => value + 1)}>Retry</Button></div>
-                : (seasonState === 'loading' || (selectedSeason && episodeState === 'loading')) && <p role="status" className="text-xs text-muted-foreground">Loading episode choices…</p>)}
+                ? <div role="status" className="text-sm text-muted-foreground"><p>Episode choices couldn’t load. Your selection is unchanged.</p><Button variant="outline" onClick={() => setCatalogueAttempt(value => value + 1)}>Retry</Button></div>
+                : (seasonState === 'loading' || (selectedSeason && episodeState === 'loading')) && <p role="status" className="text-sm text-muted-foreground">Loading episode choices…</p>)}
 
               <div className="room-entry-reward">
                 <span className="room-entry-runtime"><Clock3 size={16} aria-hidden="true" />{maxRuntime ? `${maxRuntime} min` : 'Runtime unavailable'}</span>

@@ -440,7 +440,7 @@ const DailyPuzzle = () => {
                       path={credit.posterPath} name={credit.title} size="w342"
                       className="w-full aspect-[2/3] object-cover rounded-lg shadow-lg mb-2"
                     />
-                    <p className="text-xs font-medium line-clamp-2 leading-tight">{credit.title}</p>
+                    <p className="text-sm font-medium line-clamp-2 leading-snug">{credit.title}</p>
                     {credit.year && (
                       <p className="text-xs text-muted-foreground mt-0.5">{credit.year}</p>
                     )}
