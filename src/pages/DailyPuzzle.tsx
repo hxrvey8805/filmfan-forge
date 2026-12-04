@@ -1,6 +1,6 @@
 import { useProAccess } from "@/hooks/use-pro-access";
 import { accountChanged, type ProAccess } from "@/lib/pro-access";
-import { actorRoundDay, readActorRound, saveActorRound, type ActorRound } from '@/lib/actor-connect-round';
+import { actorRoundDay, readActorRound, saveActorRound, type ActorRound, type RoundProgress } from '@/lib/actor-connect-round';
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { tierRpc } from '@/lib/tier-rpc';
@@ -75,6 +75,8 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
   const mounted=useRef(true);
   const gameId=useRef<string|null>(null);
   const [starting,setStarting]=useState(false);
+  const [resumeError,setResumeError]=useState('');
+  const [roundUnavailable,setRoundUnavailable]=useState(false);
   const [resultError,setResultError]=useState('');
   const [reward,setReward]=useState(0);
   const frozenPath=useRef<PathStep[]|null>(null);
@@ -90,16 +92,17 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
 
   useEffect(() => {
     mounted.current=true;
-    const saved=readActorRound(access.userId);
+    const saved=readActorRound(access.userId,localStorage,Date.now(),access.plan!=='free');
     savedRound.current=saved;
     if(saved){
       setStartActor(saved.actors[0]);setTargetActor(saved.actors[1]);setRandomizeCount(saved.choicesUsed);
       gameId.current=saved.gameId;
     }
     if(access.plan==='free'&&(access.gamesRemaining===0||saved?.spent))setGameState('exhausted');
+    else if(saved?.spent){setGameState('ready');void restoreProRound(saved);}
     else if(saved&&!saved.spent)setGameState('ready');
     else void loadRandomActors(true);
-    return()=>{mounted.current=false;++pairRequest.current;pairBusy.current=false;++loadId.current;};
+    return()=>{mounted.current=false;++pairRequest.current;pairBusy.current=false;startBusy.current=false;++loadId.current;};
   }, []);
 
   useEffect(()=>{
@@ -112,15 +115,57 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
 
   // The display follows the server deadline, including time spent backgrounded.
   useEffect(()=>{
-    if(gameState!=='playing')return;
+    if(gameState!=='playing'&&!(gameState==='ready'&&savedRound.current?.spent&&expiry.current))return;
     const tick=()=>{const seconds=Math.max(0,Math.ceil(((expiry.current??Date.now())-Date.now())/1000));setTimeLeft(seconds);
-      if(seconds===0){resetGame(true);accountChanged();toast({title:"Time’s up",description:"This round has ended."});}};
+      if(seconds===0&&!startBusy.current){resetGame(true);accountChanged();toast({title:"Time’s up",description:"This round has ended."});}};
     const timer=window.setInterval(tick,500);tick();return()=>clearInterval(timer);
-  },[gameState]);
+  },[gameState,starting]);
 
-  const loadRandomActors = async (newRound=false) => {
-    const previous=savedRound.current?.day===actorRoundDay()?savedRound.current:null;
+  // Persist the route as well as its pair. Restoring never creates a fresh game
+  // ID or a fresh deadline; the existing start RPC returns the server's round.
+  useEffect(()=>{
+    if(!savedRound.current?.spent||!expiry.current||path.length===0||
+      !['playing','checking','won','rejected'].includes(gameState))return;
+    const progress:RoundProgress={expiresAt:new Date(expiry.current).toISOString(),path,view:viewMode,
+      phase:gameState as RoundProgress['phase']};
+    const next={...savedRound.current,progress};
+    try{saveActorRound(access.userId,next);savedRound.current=next;}
+    catch{setResumeError('Your progress could not be saved on this device.');}
+  },[gameState,path,viewMode,access.userId]);
+
+  const restoreProRound = async (saved:ActorRound) => {
+    if(!saved.gameId)return;
+    const request=++pairRequest.current;
+    startBusy.current=true;setStarting(true);setResumeError('');
+    try{
+      const {data,error}=await tierRpc('start_cinegeek_game',{p_game:saved.gameId,p_start:saved.actors[0].id,p_target:saved.actors[1].id});
+      if(error)throw new Error('Couldn’t resume your round. Try again.');
+      if(!mounted.current||request!==pairRequest.current)return;
+      const game=data as {status:string;expires_at:string};
+      const deadline=Date.parse(game?.expires_at);
+      if(!Number.isFinite(deadline)||!['playing','verifying','won','lost'].includes(game?.status))throw new Error('Couldn’t resume your round. Try again.');
+      expiry.current=deadline;
+      setTimeLeft(Math.max(0,Math.ceil((deadline-Date.now())/1000)));
+      if(game.status==='won'||deadline<=Date.now()){
+        startBusy.current=false;setStarting(false);setGameState('loading');
+        void loadRandomActors(true,true);accountChanged();return;
+      }
+      setRoundUnavailable(game.status!=='playing');
+      if(game.status==='verifying'&&saved.progress?.phase==='checking'){
+        frozenPath.current=saved.progress.path;setPath(saved.progress.path);setGameState('checking');
+        setResultError('Your connection is saved. Continue checking the result.');
+      }else{
+        setGameState('ready');
+        if(game.status!=='playing')setResumeError('This round has ended. Fresh choices unlock when its timer finishes.');
+      }
+    }catch(error){if(mounted.current&&request===pairRequest.current)setResumeError(error instanceof Error?error.message:'Couldn’t resume your round. Try again.');}
+    finally{if(mounted.current&&request===pairRequest.current){startBusy.current=false;setStarting(false);}}
+  };
+
+  const loadRandomActors = async (newRound=false,completed=false) => {
+    const previous=access.plan!=='free'||savedRound.current?.day===actorRoundDay()?savedRound.current:null;
     if(access.plan==='free'&&(access.gamesRemaining===0||previous?.spent)){setGameState('exhausted');return;}
+    if(previous?.spent&&!completed){void restoreProRound(previous);return;}
     const count=newRound||previous?.spent?0:previous?.choicesUsed??0;
     if(count>=3||pairBusy.current||startBusy.current)return;
     const request=++pairRequest.current;
@@ -136,7 +181,7 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
       if(!mounted.current||request!==pairRequest.current)return;
       const next:ActorRound={day:actorRoundDay(),choicesUsed:count+1,actors:[data.actors[0],data.actors[1]],gameId:null,spent:false};
       saveActorRound(access.userId,next);savedRound.current=next;
-      gameId.current=null;
+      gameId.current=null;expiry.current=null;setResumeError('');setRoundUnavailable(false);
       setStartActor(data.actors[0]);
       setTargetActor(data.actors[1]);
       setGameState('ready');
@@ -173,23 +218,38 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
     setStarting(true);
     const id=gameId.current??crypto.randomUUID();gameId.current=id;
     try{
-      const pending:ActorRound={day:actorRoundDay(),choicesUsed:savedRound.current?.day===actorRoundDay()?randomizeCount:1,
-        actors:[startActor,targetActor],gameId:id,spent:false};
+      const previous=savedRound.current;
+      const pending:ActorRound={...previous,day:actorRoundDay(),choicesUsed:access.plan!=='free'||previous?.day===actorRoundDay()?randomizeCount:1,
+        actors:[startActor,targetActor],gameId:id,spent:previous?.spent??false};
       saveActorRound(access.userId,pending);savedRound.current=pending;
       const {data,error}=await tierRpc('start_cinegeek_game',{p_game:id,p_start:startActor.id,p_target:targetActor.id});
       if(error){
         if(error.message.includes('free game is used')){if(mounted.current)setGameState('exhausted');accountChanged();return;}
         throw new Error(error.message);
       }
+      const game=data as {expires_at:string;status:string};
+      if(!Number.isFinite(Date.parse(game?.expires_at))||!['playing','verifying','won','lost'].includes(game?.status))throw new Error('Couldn’t confirm this round. Try again.');
       const spent={...pending,spent:true};saveActorRound(access.userId,spent);savedRound.current=spent;
       if(!mounted.current)return;
-      const game=data as {expires_at:string;status:string};
-      if(game.status!=='playing'||Date.parse(game.expires_at)<=Date.now()){resetGame(true);accountChanged();return;}
+      if(game.status!=='playing'||Date.parse(game.expires_at)<=Date.now()){
+        expiry.current=Date.parse(game.expires_at);
+        if(game.status==='won'||expiry.current<=Date.now())resetGame(true,true);
+        else{startBusy.current=false;await restoreProRound(spent);}
+        accountChanged();return;
+      }
       expiry.current=Date.parse(game.expires_at);setTimeLeft(Math.max(0,Math.ceil((expiry.current-Date.now())/1000)));
       setGameStartTime(Date.now());setResultError('');setReward(0);frozenPath.current=null;
       setGameState('playing');window.dispatchEvent(new CustomEvent('gameStateChange',{detail:'playing'}));accountChanged();
-      setCurrentActor(startActor);setPath([{type:'actor',id:startActor.id,name:startActor.name,image:startActor.profilePath}]);
-      await loadFilmography(startActor.id);
+      const restored=pending.spent?pending.progress:undefined;
+      const restoredPath=restored?.path??[{type:'actor' as const,id:startActor.id,name:startActor.name,image:startActor.profilePath}];
+      const lastActor=[...restoredPath].reverse().find(step=>step.type==='actor')!;
+      setCurrentActor({id:lastActor.id,name:lastActor.name,profilePath:lastActor.image});setPath(restoredPath);
+      await loadFilmography(lastActor.id);
+      if(!mounted.current)return;
+      if(restoredPath.at(-1)?.type!=='actor'){
+        const credit=restoredPath.at(-1)!;
+        await loadCast(credit.id,credit.type,credit.name,credit.image,true);
+      }
     }catch(e){if(mounted.current)toast({variant:'destructive',title:'Couldn’t start this game',description:e instanceof Error?e.message:'Try again to check this same round.'});}
     finally{startBusy.current=false;if(mounted.current)setStarting(false);}
   };
@@ -227,8 +287,8 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
     }
   };
 
-  const loadCast = async (contentId: number, type: string, title: string, posterPath: string) => {
-    if(actionBusy.current||isLoading||gameState!=='playing')return;
+  const loadCast = async (contentId: number, type: string, title: string, posterPath: string,restoring=false) => {
+    if(!restoring&&(actionBusy.current||isLoading||gameState!=='playing'))return;
     actionBusy.current=true;
     setIsLoading(true);
     setViewMode('cast');
@@ -236,7 +296,7 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
     setCastError(false);
     setCast([]);
     
-    setPath(prev => [...prev, {
+    if(!restoring)setPath(prev => [...prev, {
       type: type as 'movie' | 'tv',
       id: contentId,
       name: title,
@@ -321,7 +381,11 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
     }finally{actionBusy.current=false;}
   };
 
-  const resetGame = (newPair=false) => {
+  const resetGame = (newPair=false,serverCompleted=false) => {
+    if(access.plan!=='free'&&gameState!=='won'&&!serverCompleted&&(expiry.current??Infinity)>Date.now()){
+      setGameState('ready');window.dispatchEvent(new CustomEvent('gameStateChange',{detail:'ready'}));
+      if(savedRound.current)void restoreProRound(savedRound.current);return;
+    }
     startBusy.current=false;setStarting(false);
     if(gameId.current)void tierRpc('end_cinegeek_game',{p_game:gameId.current});
     gameId.current=null;frozenPath.current=null;setResultError('');
@@ -338,10 +402,10 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
     setTimeLeft(120);
     setGameStartTime(null);
     if(!exhausted){
-      if(newPair){setGameState('loading');void loadRandomActors(true);}
+      if(newPair){setGameState('loading');void loadRandomActors(true,true);}
       else if(startActor&&targetActor){
         const next:ActorRound={day:actorRoundDay(),choicesUsed:1,actors:[startActor,targetActor],gameId:null,spent:false};
-        saveActorRound(access.userId,next);savedRound.current=next;setRandomizeCount(1);
+        saveActorRound(access.userId,next);savedRound.current=next;setRandomizeCount(1);expiry.current=null;setResumeError('');setRoundUnavailable(false);
       }
     }
   };
@@ -497,10 +561,12 @@ const ActorConnectGame = ({access}:{access:ProAccess}) => {
       {gameState==='won'&&<p className="text-primary">{reward} XP earned</p>}
       {gameState==='won'&&<DailyReward/>}
       {gameState==='ready'&&<p className="text-sm text-muted-foreground">{access?.plan==='free'?`${access.gamesRemaining??0} free game remaining today · resets at midnight UTC`:'Pro · unlimited games, up to 225 XP earned daily'}</p>}
+      {gameState==='ready'&&savedRound.current?.spent&&expiry.current&&<p className="play-muted" role="status">Round in progress · {formatTime(timeLeft)} left</p>}
+      {gameState==='ready'&&resumeError&&<p className="play-muted" role="alert">{resumeError}</p>}
       {/* Start/Reset Buttons */}
       {gameState === 'ready' && <div className="game-actions">
-        <button className="play-action primary" onClick={startGame} disabled={starting||isRandomizing||!access||access.gamesRemaining===0}>Start game <ArrowRight /></button>
-        <button className="play-action" onClick={shufflePair} disabled={starting||isRandomizing || randomizeCount >= 3}>
+        <button className="play-action primary" onClick={startGame} disabled={starting||isRandomizing||roundUnavailable||!access||access.gamesRemaining===0}>{savedRound.current?.spent?'Resume game':'Start game'} <ArrowRight /></button>
+        <button className="play-action" onClick={shufflePair} disabled={starting||isRandomizing || randomizeCount >= 3||savedRound.current?.spent}>
           <RotateCcw />{isRandomizing ? 'Finding actors…' : `Shuffle pair · ${Math.max(0,3 - randomizeCount)} left`}
         </button>
       </div>}

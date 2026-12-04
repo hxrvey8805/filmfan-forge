@@ -13,3 +13,11 @@ it('blocks AI and purchase calls without using the network', async () => {
     expect(network).not.toHaveBeenCalled();
   } finally { network.mockRestore(); }
 });
+
+it('the isolated preview retains one round and its deadline across a module reload',async()=>{
+ const id='00000000-0000-4000-8000-000000000057';
+ const first=await supabase.rpc('start_cinegeek_game',{p_game:id,p_start:1,p_target:4});
+ vi.resetModules();const reopened=await import('../src/preview/client');
+ const resumed=await reopened.supabase.rpc('start_cinegeek_game',{p_game:id,p_start:1,p_target:4});
+ expect(resumed.data).toEqual(first.data);
+});
