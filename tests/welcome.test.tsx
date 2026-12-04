@@ -37,12 +37,12 @@ it("shows the glasses until auth settles and honours a newer sign-in over a stal
   expect(screen.getByText("Watching library")).toBeTruthy();
 });
 
-it("opens signup from the welcome screen and waits for email confirmation when no session is issued", async () => {
+it("supports optional signup and waits for email confirmation when no session is issued", async () => {
   auth.getSession.mockResolvedValue({ data: { session: null } });
   auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe() {} } } });
   auth.signUp.mockResolvedValue({ data: { session: null }, error: null });
-  open("/");
-  fireEvent.click(await screen.findByRole("link", { name: "Create an account" }));
+  open("/auth?mode=signup");
+  await screen.findByRole("button", { name: "Create an account" });
   expect(screen.queryByRole("status", { name: "Opening CineGeek" })).toBeNull();
   expect(auth.getSession).toHaveBeenCalledTimes(1);
   fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "film@example.com" } });

@@ -89,3 +89,11 @@ it('opens the selected media type even if a show and a movie share an ID', () =>
 
 // These tests exercise library interactions; explicit AI consent is covered in ai-privacy-ui.
 vi.mock("@/components/AIPrivacy",()=>({useAIPrivacy:()=>({ensure:async()=>true,reload:()=>{}})}));
+
+// These navigation tests start with app blocking already authorized and selected.
+// Protection/permission transitions are exercised by watch-focus-hook tests.
+vi.mock('@/hooks/use-watch-focus',()=>({useWatchFocus:()=>({
+ seconds:null,running:false,protection:{authorized:true,selectiveAvailable:true,saved:2,paused:0},
+ checking:false,busy:false,starting:false,error:'',recovery:false,useApps:true,canStart:true,
+ reward:null,pendingEnd:null,retryResult:vi.fn(),toggleSession:vi.fn(),restoreAccess:vi.fn(),editApps:vi.fn()
+})}));

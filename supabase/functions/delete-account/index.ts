@@ -5,7 +5,7 @@ const admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SE
 Deno.serve(deleteAccountHandler({
  authenticate:async token=>{
   const {data,error}=await admin.auth.getUser(token);
-  return error || !data.user ? null : {id:data.user.id,recentlyAuthenticated:recentPasswordAuthentication(token,data.user.id)};
+  return error || !data.user ? null : {id:data.user.id,anonymous:data.user.is_anonymous===true,recentlyAuthenticated:recentPasswordAuthentication(token,data.user.id)};
  },
  remove:async id=>{const ready=await admin.rpc('cinegeek_account_privacy_ready');
   if(ready.error||ready.data!=='2026-11-17')return false;

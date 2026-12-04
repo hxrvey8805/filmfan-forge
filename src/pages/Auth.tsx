@@ -165,6 +165,7 @@ export default function Auth() {
   const [email, setEmail] = useState(isPreview ? "filmgeek@example.com" : "");
   const isLogin = params.get("mode") !== "signup";
   if (viewer === undefined) return <ContentLoading />;
-  if (viewer) return <Navigate to={needsOnboarding(viewer) ? "/onboarding" : "/dashboard"} replace />;
+  if (viewer?.is_anonymous && !isLogin) return <Navigate to="/save-progress" replace />;
+  if (viewer && !viewer.is_anonymous) return <Navigate to={needsOnboarding(viewer) ? "/onboarding" : "/dashboard"} replace />;
   return <AuthForm key={isLogin ? "login" : "signup"} isLogin={isLogin} email={email} setEmail={setEmail} />;
 }

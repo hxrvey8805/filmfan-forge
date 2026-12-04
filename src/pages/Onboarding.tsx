@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, Clapperboard, Gamepad2, LockKeyhole, Play, RotateCcw, Search, Sparkles, X, Zap } from 'lucide-react';
 import { GeekAvatar } from '@/components/GeekAvatar';
 import { FocusRoomScene } from '@/components/FocusRoomScene';
 import { FocusRewardInfo } from '@/components/FocusRewardInfo';
 import { ContentLoading } from '@/components/ContentLoading';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useApplePurchases } from '@/hooks/use-apple-purchases';
+import { nativePurchases } from '@/lib/storekit';
 import { useViewerSession } from '@/hooks/use-viewer-session';
 import { supabase } from '@/integrations/supabase/client';
 import { completeOnboarding } from '@/lib/onboarding-service';
@@ -83,12 +85,30 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [selectionNotice, setSelectionNotice] = useState('');
-  const [planDialog, setPlanDialog] = useState(false);
+  const [verifiedPlan, setVerifiedPlan] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false), alive = useRef(true);
   const heading = useRef<HTMLHeadingElement>(null);
   const { step, titles, plan, previewGeek = 'classic' } = draft;
+  const apple = useApplePurchases({enabled: !demo && step === 4});
+  const monthlyPrice = apple.prices.find(p => p.id === 'app.cinegeek.mobile.pro.monthly');
+  const annualPrice = apple.prices.find(p => p.id === 'app.cinegeek.mobile.pro.annual');
+  // Discount comes from the same StoreKit catalogue as the localized prices.
+  // Older clients without this metadata show no percentage rather than a USD claim.
+  const saving = nativePurchases ? annualPrice?.annualSavingPercent : annualSavingPercent;
+  const validSaving = typeof saving === 'number' && Number.isInteger(saving) && saving > 0 && saving < 100;
+  const waiting = busy || apple.busy;
+  async function choosePlan() {
+    if (verifiedPlan) { await finish(); return; }
+    if (!apple.ready.sales) { apple.retry(); return; }
+    const result = await apple.purchase(plan);
+    if (result === 'verified' && alive.current) { setVerifiedPlan(true); await finish(); }
+  }
+  async function restorePlan() {
+    const result = await apple.restore();
+    if (result === 'verified' && alive.current) { setVerifiedPlan(true); await finish(); }
+  }
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { writeOnboardingDraft(owner, draft); }, [owner, draft]);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo?.(0, 0); }, [step]);
@@ -136,7 +156,7 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
   return <main className="onboarding" data-step={step}>
     <div className="onboarding-shell">
       <header className="onboarding-top">
-        {step > 0 ? <button className="onboarding-back" aria-label="Previous step" disabled={busy} onClick={() => go(step - 1)}><ArrowLeft size={20} /></button>
+        {step > 0 ? <button className="onboarding-back" aria-label="Previous step" disabled={waiting} onClick={() => go(step - 1)}><ArrowLeft size={20} /></button>
           : <img className="onboarding-mark" src="/cinegeek-mark.svg" alt="CineGeek" />}
         <div className="onboarding-progress" role="progressbar" aria-label="Getting started" aria-valuemin={1} aria-valuemax={ONBOARDING_STEPS.length} aria-valuenow={step + 1} aria-valuetext={`${step + 1} of ${ONBOARDING_STEPS.length}: ${ONBOARDING_STEPS[step]}`}>
           {ONBOARDING_STEPS.map((name, i) => <span key={name} data-filled={i <= step} />)}
@@ -200,25 +220,26 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
           <div className="onboarding-pro-art" aria-hidden="true"><div className="onboarding-geek-stage"><GeekAvatar look={previewGeek} /></div><span className="onboarding-pro-pill">CINEGEEK <b>PRO</b></span></div>
           <h1 ref={heading} tabIndex={-1} id="onboarding-heading">Level up your<br /><em>love of cinema.</em></h1>
           <ul className="onboarding-pro-benefits"><li><Sparkles /> Unlock exclusive Geek skins</li><li><Check /> Create Smart Lists</li><li><Gamepad2 /> Unlimited Arcade games</li></ul>
-          <fieldset className="onboarding-plans"><legend className="sr-only">Choose a Pro plan</legend>
+          {apple.environment === 'Sandbox' && <p className="onboarding-plan-note" role="note">Apple Sandbox · test subscriptions · no real charges</p>}
+          <fieldset className="onboarding-plans" disabled={waiting}><legend className="sr-only">Choose a Pro plan</legend>
             <label className="onboarding-plan annual-plan" data-selected={plan === 'annual'}>
               <input type="radio" name="pro-plan" value="annual" checked={plan === 'annual'} onChange={() => setDraft(d => ({ ...d, plan: 'annual' }))} />
-              <div className="onboarding-plan-body"><div className="onboarding-plan-name">Annual Pro <span className="onboarding-saving">Save {annualSavingPercent}%</span><span className="onboarding-radio">{plan === 'annual' && <Check size={14} strokeWidth={3} />}</span></div>
-                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.annualCents)}</strong><span> / year</span></div>
-                <p className="onboarding-billing">Equivalent to {formatPlanPrice(PRO_PREVIEW.annualCents / 12)} / month</p>
+              <div className="onboarding-plan-body"><div className="onboarding-plan-name">Annual Pro {validSaving && <span className="onboarding-saving">Save {saving}%</span>}<span className="onboarding-radio">{plan === 'annual' && <Check size={14} strokeWidth={3} />}</span></div>
+                <div className="onboarding-price"><strong>{annualPrice?.price ?? (nativePurchases ? '—' : formatPlanPrice(PRO_PREVIEW.annualCents))}</strong><span> / year</span></div>
+                {(!nativePurchases || annualPrice?.monthlyEquivalent) && <p className="onboarding-billing">Equivalent to {annualPrice?.monthlyEquivalent ?? formatPlanPrice(PRO_PREVIEW.annualCents / 12)} / month</p>}
                 <p className="onboarding-plan-detail">Every Geek skin unlocked while subscribed</p>
               </div>
             </label>
             <label className="onboarding-plan monthly-plan" data-selected={plan === 'monthly'}>
               <input type="radio" name="pro-plan" value="monthly" checked={plan === 'monthly'} onChange={() => setDraft(d => ({ ...d, plan: 'monthly' }))} />
               <div className="onboarding-plan-body"><div className="onboarding-plan-name">Monthly Pro <span className="onboarding-radio">{plan === 'monthly' && <Check size={14} strokeWidth={3} />}</span></div>
-                <div className="onboarding-price"><strong>{formatPlanPrice(PRO_PREVIEW.monthlyCents)}</strong><span> / month</span></div>
+                <div className="onboarding-price"><strong>{monthlyPrice?.price ?? (nativePurchases ? '—' : formatPlanPrice(PRO_PREVIEW.monthlyCents))}</strong><span> / month</span></div>
                 <p className="onboarding-plan-detail">Unlock random skins with XP</p>
               </div>
             </label>
           </fieldset>
           <p className="onboarding-free-benefits"><Check size={14} />Free includes tracking, Focus XP and one Arcade game a day.</p>
-          <p className="onboarding-plan-note">Prices shown in USD. Apple confirms your local price before purchase.</p>
+          <p className="onboarding-plan-note">Annual Pro is billed yearly upfront. Subscriptions renew automatically until cancelled in your Apple account. No free trial.</p>
         </>}
       </section>
 
@@ -228,10 +249,11 @@ function OnboardingFlow({ owner, demo }: { owner: string; demo: boolean }) {
         {step === 1 && <button className="onboarding-primary" onClick={() => go(2)}>Meet your Focus Room <ArrowRight size={19} /></button>}
         {step === 2 && <button className="onboarding-primary" onClick={() => go(3)}>See what you can earn <ArrowRight size={19} /></button>}
         {step === 3 && <button className="onboarding-primary" onClick={() => go(4)}>Continue <ArrowRight size={19} /></button>}
-        {step === 4 && <><button className="onboarding-primary" disabled={busy} onClick={() => setPlanDialog(true)}>Preview {plan === 'annual' ? 'Annual' : 'Monthly'} Pro <ArrowRight size={19} /></button><div className="onboarding-secondary-actions"><button className="onboarding-subtle free-option" disabled={busy} onClick={finish}>{busy ? 'Getting your Home ready…' : 'Continue with Free'}</button></div></>}
+        {step === 4 && <><button className="onboarding-primary" disabled={waiting || (!verifiedPlan && !apple.ready.sales)} onClick={() => void choosePlan()}>{apple.loading ? 'Loading App Store prices…' : apple.busy ? 'Checking with Apple…' : verifiedPlan ? 'Continue to CineGeek' : `Choose ${plan === 'annual' ? 'Annual' : 'Monthly'} Pro`} <ArrowRight size={19} /></button>{apple.message && <p className="onboarding-plan-note" role="status">{apple.message}</p>}{apple.loadError && <p className="onboarding-plan-note" role="status">{apple.loadError} <button type="button" onClick={apple.retry} disabled={waiting || apple.loading}>Try again</button></p>}{!nativePurchases && <p className="onboarding-plan-note">Subscribe in CineGeek on your iPhone or iPad. Prices shown in USD.</p>}<div className="onboarding-secondary-actions"><button className="onboarding-subtle free-option" disabled={waiting} onClick={finish}>{busy ? 'Getting your Home ready…' : verifiedPlan ? 'Your plan is verified — continue' : 'Continue with Free'}</button><button className="onboarding-subtle" disabled={waiting || !apple.ready.restore} onClick={() => void restorePlan()}>Restore purchases</button></div></>}
+        {step === 4 && <p className="onboarding-plan-note">No account required. <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noreferrer">Terms of Use</a> · <Link to="/privacy">Privacy Policy</Link></p>}
       </footer>
     </div>
-    <Dialog open={planDialog} onOpenChange={setPlanDialog}><DialogContent className="onboarding-plan-dialog"><DialogHeader><DialogTitle>Your {plan === 'annual' ? 'Annual' : 'Monthly'} Pro preview</DialogTitle><DialogDescription>Purchases aren’t enabled yet. No payment will be taken and no subscription will start.</DialogDescription></DialogHeader><p>{plan === 'annual' ? `${formatPlanPrice(PRO_PREVIEW.annualCents)} billed each year (${formatPlanPrice(PRO_PREVIEW.annualCents / 12)} per month equivalent).` : `${formatPlanPrice(PRO_PREVIEW.monthlyCents)} billed each month.`} The proposed plan renews automatically until cancelled. There is no free trial.</p><button className="onboarding-primary" onClick={() => setPlanDialog(false)}>Back to plans</button></DialogContent></Dialog>
+
   </main>;
 }
 
@@ -239,7 +261,7 @@ export default function Onboarding({ demo = false }: { demo?: boolean }) {
   const viewer = useViewerSession();
   if (viewer === undefined) return <ContentLoading />;
   const preview = demo && isDesignPreview;
-  if (!viewer && !preview) return <Navigate to="/auth?mode=signup" replace />;
+  if (!viewer && !preview) return <Navigate to="/" replace />;
   if (viewer && !preview && !needsOnboarding(viewer)) return <Navigate to="/dashboard" replace />;
   const owner = preview ? 'design-onboarding-tour' : viewer!.id;
   return <OnboardingFlow key={owner} owner={owner} demo={preview} />;

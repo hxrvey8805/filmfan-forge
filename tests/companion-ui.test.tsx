@@ -132,3 +132,11 @@ describe('Focus-only public room',()=>{
   expect(mock.useCompanion).not.toHaveBeenCalled();
  });
 });
+
+// These navigation tests start with app blocking already authorized and selected.
+// Protection/permission transitions are exercised by watch-focus-hook tests.
+vi.mock('@/hooks/use-watch-focus',()=>({useWatchFocus:()=>({
+ seconds:null,running:false,protection:{authorized:true,selectiveAvailable:true,saved:2,paused:0},
+ checking:false,busy:false,starting:false,error:'',recovery:false,useApps:true,canStart:true,
+ reward:null,pendingEnd:null,retryResult:vi.fn(),toggleSession:vi.fn(),restoreAccess:vi.fn(),editApps:vi.fn()
+})}));

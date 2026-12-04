@@ -8,6 +8,7 @@ import { ONBOARDING_KEY, ONBOARDING_PICKS, onboardingDraftKey, readOnboardingDra
 const state = vi.hoisted(() => ({ viewer: { id: 'owner', user_metadata: {} as Record<string, unknown> }, invoke: vi.fn(), complete: vi.fn() }));
 vi.mock('@/hooks/use-viewer-session', () => ({ useViewerSession: () => state.viewer }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: state.invoke } } }));
+vi.mock('@/hooks/use-apple-purchases', () => ({ useApplePurchases: () => ({ ready: {sales: false, restore: false}, prices: [], busy: false, environment: null, message: '' }) }));
 vi.mock('@/lib/onboarding-service', () => ({ completeOnboarding: state.complete }));
 vi.mock('@/components/GeekAvatar', () => ({ GeekAvatar: ({ look }: { look: string }) => <span data-outfit={look} aria-hidden="true" /> }));
 function open(path = '/onboarding') {
@@ -92,10 +93,11 @@ it('shows the featured annual price, lets the user compare, and never charges fr
   expect((screen.getByRole('radio', { name: /Annual Pro/ }) as HTMLInputElement).checked).toBe(true);
   expect(document.querySelector('.annual-plan .onboarding-price strong')?.textContent).toMatch(/USD\s49.99/);
   expect(screen.getByText('Equivalent to USD 4.17 / month')).toBeTruthy();
-  expect(screen.getByText('Save 30%')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: /Monthly Pro/ }));
-  fireEvent.click(screen.getByRole('button', { name: /Preview Monthly Pro/ }));
-  expect(screen.getByRole('dialog').textContent).toMatch(/No payment will be taken/);
+  fireEvent.click(screen.getByRole('button', { name: /Choose Monthly Pro/ }));
+  expect((screen.getByRole('button', { name: /Choose Monthly Pro/ }) as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText(/Subscribe in CineGeek on your iPhone or iPad/)).toBeTruthy();
   expect(state.invoke).not.toHaveBeenCalled(); expect(state.complete).not.toHaveBeenCalled();
 });
 it('preserves selections after a save error and completes through the Free path on retry', async () => {

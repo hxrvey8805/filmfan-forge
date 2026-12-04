@@ -2,11 +2,15 @@
 // dedicated secret, never the live database's service-role credential.
 const contracts: Record<string, string[]> = {
   apple_production_can_deliver: ['p_user'],
+  apple_production_owner: ['p_original', 'p_token'],
+  apple_production_restore_guest: ['p_user', 'p_verified'],
   apple_production_deliver: ['p_user', 'p_verified', 'p_notification'],
   apple_production_reconcile_batch: ['p_after', 'p_limit'],
   apple_production_claim_recovery: [],
   apple_production_finish_recovery: ['p_lease', 'p_previous', 'p_cursor', 'p_complete', 'p_successful'],
   apple_review_can_deliver: ['p_user'],
+  apple_review_owner: ['p_original', 'p_token'],
+  apple_review_restore_guest: ['p_user', 'p_verified'],
   apple_review_deliver: ['p_user', 'p_verified', 'p_notification'],
   apple_review_reconcile_batch: ['p_after', 'p_limit'],
   apple_review_claim_recovery: [],

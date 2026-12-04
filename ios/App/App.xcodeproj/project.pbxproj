@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CEA0F0040000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CEA0F0040000000000000002 /* PrivacyInfo.xcprivacy */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -17,9 +18,15 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		CEA0F0010000000000000001 /* WatchFocusPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA0F0010000000000000002 /* WatchFocusPlugin.swift */; };
+        CEA0F0020000000000000001 /* CineGeekPurchasesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA0F0020000000000000002; };
+        CEA0F0020000000000000003 /* StoreKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEA0F0020000000000000004; };
+        CEA0F0020000000000000005 /* CineGeek.storekit in Resources */ = {isa = PBXBuildFile; fileRef = CEA0F0020000000000000006; };
+        CEA0F0030000000000000001 = {isa = PBXBuildFile; fileRef = CEA0F0030000000000000002; };
+        CEA0F0030000000000000003 = {isa = PBXBuildFile; fileRef = CEA0F0030000000000000004; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		CEA0F0040000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -32,6 +39,12 @@
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		CEA0F0010000000000000002 /* WatchFocusPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchFocusPlugin.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+        CEA0F0020000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CineGeekPurchasesPlugin.swift; sourceTree = "<group>"; };
+        CEA0F0020000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreKitTests.swift; sourceTree = "<group>"; };
+        CEA0F0020000000000000006 = {isa = PBXFileReference; lastKnownFileType = text; path = CineGeek.storekit; sourceTree = "<group>"; };
+        CEA0F0020000000000000007 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StoreKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+        CEA0F0030000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchFocusState.swift; sourceTree = "<group>"; };
+        CEA0F0030000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchFocusTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -43,13 +56,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        CEA0F0020000000000000023 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
+/* Begin PBXContainerItemProxy section */
+        CEA0F0020000000000000010 = {isa = PBXContainerItemProxy; containerPortal = 504EC2FC1FED79650016851F; proxyType = 1; remoteGlobalIDString = 504EC3031FED79650016851F; remoteInfo = App; };
+/* End PBXContainerItemProxy section */
+/* Begin PBXTargetDependency section */
+        CEA0F0020000000000000011 = {isa = PBXTargetDependency; target = 504EC3031FED79650016851F; targetProxy = CEA0F0020000000000000010; };
+/* End PBXTargetDependency section */
 /* Begin PBXGroup section */
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
+                CEA0F0020000000000000012,
+                CEA0F0020000000000000006,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -59,6 +81,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+                CEA0F0020000000000000007,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -68,18 +91,22 @@
 			children = (
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				CEA0F0010000000000000002 /* WatchFocusPlugin.swift */,
+                CEA0F0030000000000000002,
+                CEA0F0020000000000000002,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* CineGeekLaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				CEA0F0040000000000000002 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
 			sourceTree = "<group>";
 		};
+        CEA0F0020000000000000012 = {isa = PBXGroup; children = (CEA0F0020000000000000004, CEA0F0030000000000000004,); path = StoreKitTests; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -103,6 +130,7 @@
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
 		};
+        CEA0F0020000000000000020 = {isa = PBXNativeTarget; buildConfigurationList = CEA0F0020000000000000021; buildPhases = (CEA0F0020000000000000022, CEA0F0020000000000000023, CEA0F0020000000000000024,); buildRules = (); dependencies = (CEA0F0020000000000000011,); name = StoreKitTests; productName = StoreKitTests; productReference = CEA0F0020000000000000007; productType = "com.apple.product-type.bundle.unit-test"; };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -136,6 +164,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+                CEA0F0020000000000000020,
 			);
 		};
 /* End PBXProject section */
@@ -145,6 +174,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CEA0F0040000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC3121FED79650016851F /* CineGeekLaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
@@ -154,6 +184,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        CEA0F0020000000000000024 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (CEA0F0020000000000000005,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -164,9 +195,12 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				CEA0F0010000000000000001 /* WatchFocusPlugin.swift in Sources */,
+                CEA0F0030000000000000001,
+                CEA0F0020000000000000001,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        CEA0F0020000000000000022 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (CEA0F0020000000000000003, CEA0F0030000000000000003,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXVariantGroup section */
@@ -238,7 +272,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -289,7 +323,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -305,9 +339,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = "$(CINEGEEK_FOCUS_ENTITLEMENTS)";
-				CURRENT_PROJECT_VERSION = 19;
+				CINEGEEK_FOCUS_ENTITLEMENTS = App/WatchFocus.entitlements;
+				CURRENT_PROJECT_VERSION = 50;
+				DEVELOPMENT_TEAM = RAG9TBP6L8;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -328,9 +364,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_ENTITLEMENTS = "$(CINEGEEK_FOCUS_ENTITLEMENTS)";
-				CURRENT_PROJECT_VERSION = 19;
+				CINEGEEK_FOCUS_ENTITLEMENTS = App/WatchFocus.entitlements;
+				CURRENT_PROJECT_VERSION = 50;
+				DEVELOPMENT_TEAM = RAG9TBP6L8;
 				INFOPLIST_FILE = App/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -344,6 +382,8 @@
 			};
 			name = Release;
 		};
+        CEA0F0020000000000000025 = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/App"; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = app.cinegeek.mobile.storekittests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+        CEA0F0020000000000000026 = {isa = XCBuildConfiguration; buildSettings = {BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/App"; CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; PRODUCT_BUNDLE_IDENTIFIER = app.cinegeek.mobile.storekittests; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -365,6 +405,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+        CEA0F0020000000000000021 = {isa = XCConfigurationList; buildConfigurations = (CEA0F0020000000000000025, CEA0F0020000000000000026,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
