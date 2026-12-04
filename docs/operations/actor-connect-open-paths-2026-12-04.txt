@@ -1,6 +1,8 @@
 Actor Connect paths and manual recommendation refresh
 
-Prepared and tested; not deployed or uploaded to TestFlight.
+Released in build 55: backend correction deployed and signed app uploaded.
+TestFlight group assignment awaits Apple browser sign-in. See the build 55
+release note and pr61-actor-connect-deployment.txt for verification evidence.
 
 Remove the ten-connection guard from DailyPuzzle, the 21-step verifier upper
 bound and the matching claim_cinegeek_win database check. The app still requires
@@ -24,7 +26,8 @@ path verification and the actual PostgreSQL/PGlite economy migrations. A UI
 round reaches 13 connections; a 16-connection proof passes validation and claim,
 still rejects an invalid final bridge and a late claim, and cannot pay twice.
 TypeScript and native web bundle passed. Live purchase settings and budgets
-were not modified. Build 54 remains the current TestFlight release.
+were not modified. Build 55 has uploaded; availability in the owner's testing
+group still needs confirmation.
 
 Home shows manual refresh only for Picked by your Geek, beside its filter.
 All four Your library shelves retain their + controls and automatic updates.
