@@ -1,0 +1,98 @@
+CineGeek PR #55 Guest Access and App Review Deployment Receipt
+Date: 2026-12-04 UTC
+Approved merge: d566f15426843999d943056b44bdb9197ff279b8
+Tested head: 621b6e9e22bf1026873ba949f11b1456e726c401
+Release checklist: docs/operations/build50-review-corrections.txt
+Status: STOPPED on failed exact-migration checks; no schema, function deployment, or publication performed
+
+1. APPROVED SOURCE VERIFICATION
+- Both reviewed migration source hashes match the approved request exactly:
+  - supabase/migrations/20261204120000_guest_purchase_restore.sql
+    SHA-256 484e1aafe61bd96a5d3b221cf44ed08868a34af46ef3a9381ee0bef5fcbecd2f
+  - supabase/migrations/20261204121000_verified_sandbox_guest_access.sql
+    SHA-256 1f8d4c056549c811438ad101cddca2bf702588259f5312f5f0028a8ab187624b
+- Runner transport copies omit only outer BEGIN; and COMMIT; lines:
+  - guest_purchase_restore runner body SHA-256 283735be83e456baf2c619d88b13c7abd4e985444ca4320df5f1653dcdf86bb7
+  - verified_sandbox_guest_access runner body SHA-256 36d29355cf29fc6e30d97302bc8b9450f6219b68487641ce3087d5c3e40aeec6
+- All four transitive local source files for apple-billing-ledger and delete-account match approved merge d566f15426843999d943056b44bdb9197ff279b8 byte-for-byte.
+- Path-sorted newline-terminated source manifest SHA-256: 893460108dcf3d3d76cfc5ae433f8feed6709299714c1926e48dec5316fc323e
+- Manifest:
+  d27912d2c8fa82937ce2bdd1cfd6d48bce3799bda2194472bbd2c3f9cddce997  supabase/functions/_shared/apple-billing-ledger.ts
+  fbd3a0102d89e0d7db2642851bbd3ff6ec588f80b11035ac3f165ad62566e081  supabase/functions/_shared/delete-account.ts
+  3546afa370fd58b323b1905099da7ff66c750c40de2d01022c9a6876e811bf50  supabase/functions/apple-billing-ledger/index.ts
+  c25d9e06cd7523ca63e1c8f0724420f1150444ce067051318af662a14c93e27a  supabase/functions/delete-account/index.ts
+- The application/privacy source matches the approved merge. Pre-existing platform-generated differences are limited to src/integrations/supabase/previewAuthStorage.ts and src/integrations/supabase/types.ts; neither was edited for this deployment.
+- The ledger contract contains only the reviewed Apple RPC names, including the four added owner/restore RPCs; no arbitrary RPC or table operation is exposed.
+
+2. READ-ONLY SAFETY PREFLIGHT
+- Executed the SELECT statements from supabase/release/guest-access-preflight.sql through the read-only database query tool. The tool executes one SELECT per call, so its outer BEGIN READ ONLY/ROLLBACK wrappers were not submitted.
+- Client-readable personal tables have RLS enabled and every displayed policy is constrained by auth.uid() = user_id (with the existing companion_version insert guard where applicable): ai_conversations, user_ai_usage, user_collection, user_packs, user_stats, user_titles.
+- Caption caches and other private tables have RLS enabled and no client read/write privilege or policies: subtitle_chunks, season_summaries, apple_production_owners, apple_review_owners, apple_review_entitlements, cinegeek_ai_permissions, cinegeek_focus_sessions, cinegeek_games, cinegeek_private_monthly_grants, cinegeek_private_test_grants, cinegeek_unlocks, cinegeek_xp, cinegeek_xp_events, companion_pro_entitlements, smart_list_interpretations.
+- auth.users has only the existing cinegeek_erase_purchase_details BEFORE DELETE trigger. No signup trigger requires an email or rejects anonymous users. No auth settings were changed.
+- guest_restore_installed before migration: false.
+- Existing purchase function definition MD5 values:
+  - active_companion_entitlement(uuid): c577031ab7d110c25d343813a55c1b4a
+  - apple_production_deliver(uuid,jsonb,uuid): 59d34578b824b78a8417a10888b368bb
+  - apple_review_can_deliver(uuid): 02248c094a2b915d3df096ce3fb5e60e
+  - apple_review_deliver(uuid,jsonb,uuid): 06b5d53f47a97b39cf94fdd651bc7caa
+  - get_apple_purchase_configuration(): 6a422eb8cb2f2cd882e1d3bec9fc897e
+  - get_apple_review_configuration(): 91d2f4c8950305195cdfde056445bc35
+- All six are SECURITY DEFINER with search_path=public. The two configuration functions allow authenticated EXECUTE; the other four allow neither anon nor authenticated EXECUTE.
+
+3. ROLLBACK BACKUP
+- Saved complete pre-deployment definitions for all six requested existing functions in docs/operations/pr55-guest-review-rollback.sql.
+- Backup SHA-256: 76df09de3e5f4950fabcf1c687ff785c5e3682aafb735192a620c89abe9fa262
+- Backup size: 18,363 bytes. Each definition was read back encoded to avoid transport redaction, decoded locally, and verified against both its live MD5 and byte length before saving.
+- Backup contains no rows, user IDs, user content, credentials, or receipts.
+
+4. BEFORE CONTROLS
+- Production policy: enabled=true, sales_enabled=false.
+- Sandbox review policy: enabled=true, sales_enabled=true.
+- Global AI budget sol-beta: enabled=true, limit_micro_usd=50000000 ($50), committed_micro_usd=4125681, halted_reason=null.
+- Question policy: enabled=true, question_limit_micro_usd=350000 ($0.35), user_month_limit_micro_usd=4000000 ($4), user_day_limit_micro_usd=null, question_call_limit=64, subscription_budget_started_at=2026-11-26T21:32:58.346005+00:00.
+- Unknown holds retained: reserved_micro_usd 137380 and 137837.
+- Reserved calls: count=0, reserved_micro_usd=0.
+
+5. BEFORE ROW COUNTS AND STABLE FINGERPRINTS
+Only aggregate row counts and MD5 fingerprints are recorded; no user IDs or content are included.
+- user_titles: count=256, fingerprint=da763be2a22e086379ef44f2c059b8f4
+- cinegeek_xp: count=10, fingerprint=f6590bed534127bc343a3fdc0775d1d8
+- cinegeek_xp_events: count=20, fingerprint=bb83fdf1884730a56742aa788aea9daf
+- cinegeek_unlocks: count=0, fingerprint=d41d8cd98f00b204e9800998ecf8427e
+- user_collection: count=31, fingerprint=df62443522b8d82877e5a37e69e37ab0
+- cinegeek_private_test_grants: count=2, fingerprint=72b2fa1555428bc8d6c4e524fd47b5e2
+- cinegeek_private_monthly_grants: count=1, fingerprint=fa1c7f80306dd9270187651b1be4cfb1
+- companion_private_test_budget_grants: count=1, fingerprint=01d699c0ae33cc3bad5e77a9834a7994
+- companion_question_packs: count=0, fingerprint=d41d8cd98f00b204e9800998ecf8427e
+- companion_pro_entitlements: count=0, fingerprint=d41d8cd98f00b204e9800998ecf8427e
+- apple_review_entitlements: count=1, fingerprint=402b945cb54ccb508fe11d30db932052
+- apple_review_testers: count=3, fingerprint=d6115264eefd374195e3bee9028e4347
+- apple_production_owners: count=0, fingerprint=d41d8cd98f00b204e9800998ecf8427e
+- apple_production_transactions: count=0, fingerprint=d41d8cd98f00b204e9800998ecf8427e
+- apple_production_notifications: count=0, fingerprint=d41d8cd98f00b204e9800998ecf8427e
+- apple_review_owners: count=2, fingerprint=1ee236d9a2a8464a25f3ac8e2629bc03
+- apple_review_transactions: count=5, fingerprint=b56fae0f353b6473e091ea2d1d39dab3
+- apple_review_notifications: count=13, fingerprint=21486001c5f18102c0bf98da0543886e
+- companion_usage_accounts: count=3, fingerprint=6b7f627f02a81cd82f8e9dca9cb975ba
+- companion_sol_calls: count=283, fingerprint=115948a6231801738885e1e402b2b457
+- companion_question_requests: count=35, fingerprint=017da17e35d3effc1964df1c07758f86
+- companion_work_checkpoints: count=0, fingerprint=d41d8cd98f00b204e9800998ecf8427e
+
+6. MIGRATION TRANSPORT LOG
+- Three manual submissions of the first migration were rejected for submitted-body syntax errors. Each rolled back cleanly and created no owner/restore functions.
+- After rejection, apple_production_deliver and apple_review_deliver MD5 values remained 59d34578b824b78a8417a10888b368bb and 06b5d53f47a97b39cf94fdd651bc7caa respectively; both new restore functions remained absent.
+- A helper session was asked to apply the exact runner file, but lov_database--migration was unavailable in that helper session; it changed nothing.
+- Stopped on failed checks as instructed. No second migration, function deployment, publication, AI call, email, purchase, credential/auth change, or deletion occurred.
+
+7. DEPLOYMENT AND FINAL READBACK
+- Neither approved migration was applied; no drizzle migration file was generated by the failed submissions.
+- apple-billing-ledger and delete-account were NOT deployed.
+- Final readback: Production sales_enabled=false; Sandbox sales_enabled=true; global cap=50000000; committed_micro_usd=4125681; halted_reason=null; user monthly cap=4000000; question cap=350000; call cap=64; unknown holds=[137380,137837].
+- Both new restore functions remain absent. Existing Production and Sandbox delivery definition MD5 values remain 59d34578b824b78a8417a10888b368bb and 06b5d53f47a97b39cf94fdd651bc7caa respectively.
+- Security scan before the stopped release: no critical findings; one existing warn AUTH_CONFIG / lov_db_auth_leaked_password_protection_v1. No auth setting was changed.
+
+8. WEB PUBLICATION
+- NOT published. Backend migration/deployment checks did not pass, so publication was stopped. The existing published website was not modified by this request.
+
+9. OPERATOR-OWNED SEPARATE STEPS
+- Render verifier deployment, anonymous-auth activation, live guest/purchase checks, and TestFlight remain with the operator. This request did not change Render, Apple, or authentication settings.

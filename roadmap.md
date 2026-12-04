@@ -1,3 +1,13 @@
+# Approved PR #55 — guest access and App Review corrections
+
+- [x] Approved migration hashes match; approved backend sources match merge d566f15426843999d943056b44bdb9197ff279b8.
+- [x] Read-only safety preflight passed: owner-scoped personal tables, private caption caches, and no email-requiring signup trigger.
+- [x] Saved six verified rollback definitions and before row/control fingerprints in docs/operations/pr55-guest-review-rollback.sql and the PR55 receipt.
+- [ ] BLOCKED: exact first-migration submissions failed syntax checks and all rolled back; helper session lacked migration-tool access. Neither approved migration was applied; stopped on failed checks.
+- [ ] Blocked by migration: apple-billing-ledger/delete-account deployment, RPC/auth probes, postflight fingerprints, and website publication were not performed.
+- [x] Saved stopped-release evidence and unchanged final controls in docs/operations/pr55-guest-review-deployment.txt.
+- Operator separately owns Render, anonymous-auth activation, live guest/purchase checks, and TestFlight; no AI calls, emails, purchases, credentials, auth changes, or deletions occurred.
+
 # Approved PR #38 — companion dispatch headroom deployment
 
 - [x] Verified all 60 companion imports match tested head byte-for-byte; source revision latency-v2 and 60-second admission floor confirmed; live checkpoint permissions/caps/purchases/unknown holds inspected.
