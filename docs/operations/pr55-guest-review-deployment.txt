@@ -3,7 +3,7 @@ Date: 2026-12-04 UTC
 Approved merge: d566f15426843999d943056b44bdb9197ff279b8
 Tested head: 621b6e9e22bf1026873ba949f11b1456e726c401
 Release checklist: docs/operations/build50-review-corrections.txt
-Status: STOPPED on failed exact-migration checks; no schema, function deployment, or publication performed
+Status: TWO-FUNCTION REMAINDER DEPLOYED 2026-12-04; operator applied both migrations separately. Historical stopped-run evidence below is preserved; see section 10 for continuation.
 
 1. APPROVED SOURCE VERIFICATION
 - Both reviewed migration source hashes match the approved request exactly:
@@ -96,3 +96,44 @@ Only aggregate row counts and MD5 fingerprints are recorded; no user IDs or cont
 
 9. OPERATOR-OWNED SEPARATE STEPS
 - Render verifier deployment, anonymous-auth activation, live guest/purchase checks, and TestFlight remain with the operator. This request did not change Render, Apple, or authentication settings.
+
+10. APPROVED CONTINUATION — TWO FUNCTIONS ONLY
+Recorded: 2026-12-04T12:17:26Z UTC (local evidence timestamp, not a server deployment timestamp).
+
+Operator-reported migration completion, received 2026-12-04 12:16 UTC:
+- Both exact reviewed migrations were applied directly in the SQL editor in one transaction; all 10 pg_proc.prosrc hash guards passed.
+- Operator postflight: library=256, XP=10/events=20, collection=31, private grants=2/monthly=1, Production transactions=0, Sandbox owners=2/transactions=5, all unchanged.
+- Ownership RPCs remain service-role only.
+- Production sales=false, Sandbox sales=true, global limit=50000000, committed=4125681, user monthly limit=4000000, question limit=350000, unchanged.
+- These are operator-reported results, not a new database readback by this continuation. No database SQL, migrations, RPCs or data mutations were run here.
+
+Source re-verification before deployment:
+- All four transitive local files listed in section 1 again matched approved merge d566f15426843999d943056b44bdb9197ff279b8 byte-for-byte using git show and byte comparisons.
+- Local relative imports were enumerated; all resolved within the same four-file manifest. External pinned imports were unchanged.
+- Path-sorted newline-terminated manifest SHA-256 again matched 893460108dcf3d3d76cfc5ae433f8feed6709299714c1926e48dec5316fc323e.
+- Complete manifest:
+  d27912d2c8fa82937ce2bdd1cfd6d48bce3799bda2194472bbd2c3f9cddce997  supabase/functions/_shared/apple-billing-ledger.ts
+  fbd3a0102d89e0d7db2642851bbd3ff6ec588f80b11035ac3f165ad62566e081  supabase/functions/_shared/delete-account.ts
+  3546afa370fd58b323b1905099da7ff66c750c40de2d01022c9a6876e811bf50  supabase/functions/apple-billing-ledger/index.ts
+  c25d9e06cd7523ca63e1c8f0724420f1150444ce067051318af662a14c93e27a  supabase/functions/delete-account/index.ts
+
+Deployment result:
+- Submitted exactly function_names=["apple-billing-ledger","delete-account"] to the deployment tool.
+- Tool result: "Successfully deployed edge functions: apple-billing-ledger, delete-account".
+- Submitted source SHA-256 (files and settings):
+  apple-billing-ledger: eb3bef0d3288d69e7e57c51fcf08550e8d7f39b0188b85ee04b446166880ff8a
+  delete-account: ad8a994ccc63959f13b9e4313a1d87aa5284c2a53ee9be222dbbae5380f30e6f
+- Numeric deployed version, deployment ID, server deployment time and downloadable deployed-source hash were not exposed by the deployment tool or available log results. Exact submitted source was verified; an independent live byte-for-byte source/version readback is unavailable, not inferred.
+
+Live unsigned denial checks:
+- Both probes used POST, Content-Type=application/json, body={}, and explicit empty Authorization. Tool confirmed no preview-user token was injected. No user identity, deletion confirmation or ledger operation was supplied.
+- apple-billing-ledger returned HTTP 401 {"error":"unauthorized"}.
+- delete-account returned HTTP 401 {"code":"sign_in","error":"Sign in again to delete your account."}.
+- Recent function logs show apple-billing-ledger booted at 2026-12-04T12:17:25Z (26ms), and delete-account booted at 2026-12-04T12:17:26Z (44ms). These logs contain no revision/version identifier.
+- Read-only analytics lookups for only these functions in the probe window returned no matching HTTP metadata rows; no version evidence was retained there.
+
+Scope and controls:
+- Only the two approved functions were deployed. No implementation, dependencies, auth settings, budgets, sales flags, secrets, other functions, migrations, holds or grants were changed by this continuation.
+- No AI calls, purchases, authenticated account-deletion calls, ledger RPC operations, website publication, Render changes or TestFlight updates were performed.
+- Existing control values and unknown holds are preserved by making no setting/data changes; current database controls were not independently reread because this continuation authorized only deployment, unsigned probes and receipt updates, with no SQL.
+- Render, auth activation, website publishing, TestFlight and live guest/purchase tests remain explicitly operator-owned separate work. No fresh live guest/restore/deletion success is claimed.

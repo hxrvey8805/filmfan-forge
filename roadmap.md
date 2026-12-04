@@ -3,10 +3,10 @@
 - [x] Approved migration hashes match; approved backend sources match merge d566f15426843999d943056b44bdb9197ff279b8.
 - [x] Read-only safety preflight passed: owner-scoped personal tables, private caption caches, and no email-requiring signup trigger.
 - [x] Saved six verified rollback definitions and before row/control fingerprints in docs/operations/pr55-guest-review-rollback.sql and the PR55 receipt.
-- [ ] BLOCKED: exact first-migration submissions failed syntax checks and all rolled back; helper session lacked migration-tool access. Neither approved migration was applied; stopped on failed checks.
-- [ ] Blocked by migration: apple-billing-ledger/delete-account deployment, RPC/auth probes, postflight fingerprints, and website publication were not performed.
+- [x] Operator reports both exact reviewed migrations applied in one SQL-editor transaction, all 10 prosrc hash guards passed, and postflight rows, permissions, sales and caps unchanged; do not rerun SQL.
+- [x] Current approved remainder: reverified all four source files; deployed only apple-billing-ledger/delete-account; both unsigned POST probes returned 401; updated receipt. Numeric live versions/source readback unavailable from deployment/log tools. No SQL or other changes.
 - [x] Saved stopped-release evidence and unchanged final controls in docs/operations/pr55-guest-review-deployment.txt.
-- Operator separately owns Render, anonymous-auth activation, live guest/purchase checks, and TestFlight; no AI calls, emails, purchases, credentials, auth changes, or deletions occurred.
+- Operator separately owns Render, auth activation, website publishing, live guest/purchase checks, and TestFlight; these are excluded from the current remainder.
 
 # Approved PR #38 — companion dispatch headroom deployment
 
