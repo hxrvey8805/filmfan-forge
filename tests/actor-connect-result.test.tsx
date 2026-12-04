@@ -65,10 +65,9 @@ it('can keep connecting past ten links and submits the complete route',async()=>
  expect(api.result.mock.calls[0][0].path.at(-1)).toEqual({type:'actor',id:target});
 });
 
-it.each(['monthly','annual'] as const)('keeps the %s ready screen free of the redundant Pro status line',async plan=>{
+it.each(['monthly','annual'] as const)('shows the requested %s Pro game allowance line',async plan=>{
  render(<ProAccessContext.Provider value={planFixture(plan)}><DailyPuzzle/></ProAccessContext.Provider>);
  await screen.findByRole('button',{name:/Start game/});
- expect(screen.queryByText(/Pro · unlimited games/)).toBeNull();
- expect(screen.queryByText(/225 XP earned daily/)).toBeNull();
+ expect(screen.getByText('Pro · unlimited games, up to 225 XP earned daily')).toBeTruthy();
  expect(screen.queryByText(/free game remaining/)).toBeNull();
 });

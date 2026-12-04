@@ -3,10 +3,11 @@ import { toast } from 'sonner';
 import { MoveTitleMenu } from './MoveTitleMenu';
 import PosterRow from './PosterRow';
 import { usePosterOrder } from '@/hooks/use-poster-order';
+import { readPosterOrder } from '@/lib/poster-order';
 import { titleKey, type LibraryTitle } from '@/lib/home-lists';
 import { rankRecommendations, type RecommendationFeed } from '@/lib/recommendations';
 import { filterRecommendations, type MediaFilter } from '@/lib/tmdb-recommendations';
-import { preserveShownPicks, readRecommendationPins, rememberShownPicks } from '@/lib/recommendation-pins';
+import { preserveShownPicks, readRecommendationPins, rememberShownPicks, refreshShownPicks } from '@/lib/recommendation-pins';
 import './picked-for-you.css';
 
 type Props = {
@@ -33,9 +34,12 @@ export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loadi
   const dismissedRef = useRef(dismissed);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const pinKey = `${storageKey}.shown.v1`;
+  const refreshHistoryKey = `${storageKey}.refreshed.v1`;
   const [pinned,setPinned] = useState(() => readRecommendationPins(pinKey));
   const [pending, setPending] = useState<string | null>(null);
   const [filter,setFilter] = useState<MediaFilter>('all');
+  const [refreshPending,setRefreshPending] = useState(false);
+  const refreshRequest = useRef<{filter:MediaFilter;visible:LibraryTitle[];feeds:RecommendationFeed[]}|null>(null);
   const busy = useRef(false);
   const libraryKeys = library.map(titleKey).join('|');
   useEffect(() => {
@@ -57,11 +61,38 @@ export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loadi
   const picks=filterRecommendations(preserveShownPicks(ordered.titles,ranked).filter(title=>!excluded.has(titleKey(title))),filter);
   const visibleSignature = JSON.stringify(picks);
   useEffect(() => {
+    if (refreshPending) return;
     const next = rememberShownPicks(pinned,picks,excluded);
     if (JSON.stringify(next) === JSON.stringify(pinned)) return;
     setPinned(next);
     try { localStorage.setItem(pinKey,JSON.stringify(next)); } catch { /* Retain this session if device storage is full. */ }
-  },[visibleSignature,pinKey,excluded,pinned]);
+  },[visibleSignature,pinKey,excluded,pinned,refreshPending]);
+  useEffect(() => {
+    const request = refreshRequest.current;
+    if (!request || loading || feeds === request.feeds) return;
+    refreshRequest.current = null;
+    if (!error) {
+      const recent = readPosterOrder(refreshHistoryKey);
+      const next = refreshShownPicks(preserveShownPicks(ordered.titles,pinned),ranked,request.visible,request.filter,excluded,recent);
+      if (next) {
+        try {
+          const previous = new Set(request.visible.map(titleKey));
+          localStorage.setItem(refreshHistoryKey,JSON.stringify([...recent.filter(key=>!previous.has(key)),...previous].slice(-500)));
+          localStorage.setItem(pinKey,JSON.stringify(next));
+          ordered.replaceOrder(next);
+          setPinned(next);
+        } catch { toast.error('Couldn’t save fresh picks on this device. Your current choices are kept.'); }
+      } else toast.info('No new picks right now. Your current choices are kept.');
+    }
+    setRefreshPending(false);
+  },[feeds,loading,error,ranked,excluded,pinned,ordered,pinKey,refreshHistoryKey]);
+  async function refreshPicks() {
+    if (!onRefresh || refreshRequest.current || loading) return;
+    refreshRequest.current = {filter,visible:picks,feeds};
+    setRefreshPending(true);
+    try { await onRefresh(); }
+    catch (error) { refreshRequest.current=null;setRefreshPending(false);throw error; }
+  }
   const relevantFeeds=feeds.filter(feed=>filter==='all'||feed.title.type===filter);
   const basedOnFavourites=(relevantFeeds.length?relevantFeeds:feeds).some(feed=>feed.source==='favourite') || (!feeds.length && basis==='favourite');
 
@@ -92,8 +123,8 @@ export function PickedForYou({ feeds, library, storageKey, onOpen, onSave, loadi
     {error && <div className="picked-message">{picks.length?'Some recommendations couldn’t load.':'Couldn’t load recommendations.'} <button type="button" className="text-primary" onClick={onRetry}>Try again</button></div>}
     {(!loading||picks.length>0) && <PosterRow title="Recommendations" items={picks} onPosterClick={onOpen}
       filterValue={filter} onFilterChange={value=>setFilter(value as MediaFilter)}
-      onRefresh={onRefresh} refreshing={loading}
-      actionsDisabled={pending!==null} onReorder={pending?undefined:ordered.reorder}
+      onRefresh={onRefresh?refreshPicks:undefined} refreshing={loading||refreshPending}
+      actionsDisabled={pending!==null||refreshPending} onReorder={pending||refreshPending?undefined:ordered.reorder}
       onMoveRequest={(title,anchor)=>setOptions({title,anchor})}
       emptyMessage={filter==='all' ? 'Add more favourites or Watchlist titles for fresh picks.' : `Add ${filter==='tv'?'TV shows':'movies'} to your favourites or Watchlist for more picks.`} />}
     {options && <MoveTitleMenu request={{ ...options, source:'recommendations', targets:[

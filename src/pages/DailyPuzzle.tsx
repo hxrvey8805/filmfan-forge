@@ -458,7 +458,7 @@ const DailyPuzzle = () => {
       {gameState==='rejected'&&<div className="play-panel" role="status"><strong>Connection not confirmed</strong><p className="text-sm text-muted-foreground mt-2">{resultError}</p><Button className="mt-4" onClick={resetGame}>Back to game</Button></div>}
       {gameState==='won'&&<p className="text-primary">{reward} XP earned</p>}
       {gameState==='won'&&<DailyReward/>}
-      {gameState==='ready'&&access?.plan==='free'&&<p className="text-sm text-muted-foreground">{access.gamesRemaining??0} free game remaining today · resets at midnight UTC</p>}
+      {gameState==='ready'&&<p className="text-sm text-muted-foreground">{access?.plan==='free'?`${access.gamesRemaining??0} free game remaining today · resets at midnight UTC`:'Pro · unlimited games, up to 225 XP earned daily'}</p>}
       {/* Start/Reset Buttons */}
       {gameState === 'ready' && <div className="game-actions">
         <button className="play-action primary" onClick={startGame} disabled={starting||isRandomizing||!access||access.gamesRemaining===0}>Start game <ArrowRight /></button>

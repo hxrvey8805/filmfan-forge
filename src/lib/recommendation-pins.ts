@@ -1,4 +1,5 @@
 import { titleKey, uniqueTitles, type LibraryTitle } from './home-lists';
+import { filterRecommendations, type MediaFilter } from './tmdb-recommendations';
 
 /** Only cards already offered to this viewer are retained across refreshes. */
 export function readRecommendationPins(key: string): LibraryTitle[] {
@@ -25,4 +26,21 @@ export function rememberShownPicks(pinned: LibraryTitle[], visible: LibraryTitle
   // Keep unsaved choices, plus recent excluded cards for removal/Undo restoration.
   const recentExcluded = new Set(all.filter(title => excluded.has(titleKey(title))).slice(-40).map(titleKey));
   return all.filter(title => !excluded.has(titleKey(title)) || recentExcluded.has(titleKey(title)));
+}
+
+/** Explicit refresh rotates only the selected media; navigation never calls this. */
+export function refreshShownPicks(pinned: LibraryTitle[], fresh: LibraryTitle[], visible: LibraryTitle[], filter: MediaFilter, excluded: Set<string>, recent: string[] = []): LibraryTitle[] | null {
+  const matches = (title: LibraryTitle) => filter === 'all' || title.type === filter;
+  const previous = new Set(visible.map(titleKey));
+  const available = uniqueTitles(fresh).filter(title => matches(title) && !excluded.has(titleKey(title)));
+  const lastSeen = new Map(recent.map((key,index)=>[key,index]));
+  // Explore the rest of the matching pool before cycling back to older batches.
+  const unseen = available.filter(title => !previous.has(titleKey(title)))
+    .sort((a,b)=>(lastSeen.get(titleKey(a))??-1)-(lastSeen.get(titleKey(b))??-1));
+  const replacements = filterRecommendations([...unseen, ...available.filter(title => previous.has(titleKey(title)))], filter);
+  if (!replacements.some(title => !previous.has(titleKey(title)))) return null;
+  let index = 0;
+  // Hidden media retain their positions and custom order wherever possible.
+  const next = pinned.flatMap(title => matches(title) ? index < replacements.length ? [replacements[index++]] : [] : [title]);
+  return uniqueTitles([...next, ...replacements.slice(index)]);
 }

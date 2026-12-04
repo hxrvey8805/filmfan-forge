@@ -1,4 +1,4 @@
-Actor Connect path and ready-screen cleanup
+Actor Connect paths and manual recommendation refresh
 
 Prepared and tested; not deployed or uploaded to TestFlight.
 
@@ -7,10 +7,10 @@ bound and the matching claim_cinegeek_win database check. The app still requires
 unique actors, valid movie/TV bridges and completion before its server deadline.
 The result endpoint's existing request-size bound remains unchanged.
 
-Remove the redundant Pro / unlimited games / daily cap line on the ready screen.
-The win screen shows only the XP earned. Free game availability remains visible;
-daily earning-cap details remain in the reward panel. No reward, tier, purchase
-or spending-cap configuration changes.
+Keep the requested ready-screen line for Monthly and Annual:
+Pro · unlimited games, up to 225 XP earned daily
+The win screen shows only the XP earned. Free game availability remains visible.
+No reward, tier, purchase or spending-cap configuration changes.
 
 Coordinated release before using the new client:
 1. Apply 20261204190000_actor_connect_open_paths.sql. It edits only the existing
@@ -26,14 +26,26 @@ still rejects an invalid final bridge and a late claim, and cannot pay twice.
 TypeScript and native web bundle passed. Live purchase settings and budgets
 were not modified. Build 54 remains the current TestFlight release.
 
-Home correction added after user clarification: remove manual refresh from all
-four Your library shelves; retain it only for Picked by your Geek. Automatic
-library updates and + controls are unchanged. Recommendation refresh rereads
-the library and requests its candidate pool while preserving unsaved picks and
-the selected filter. It does not shuffle the displayed cards.
+Home shows manual refresh only for Picked by your Geek, beside its filter.
+All four Your library shelves retain their + controls and automatic updates.
+Tapping refresh rereads the library and replaces the selected All/Movies/TV
+batch with other available matches, up to 20. Movies and TV refreshes preserve
+the hidden media's cards and custom order. Returning Home or switching windows
+does not replace the displayed batch. Home may replenish the candidate pool
+behind the pinned cards. Saved and dismissed titles stay excluded.
 
-Additional validation: 37 library/recommendation/refresh UI checks and TypeScript
-passed. Both guest and registered-user tests show exactly one refresh button,
-only in recommendations, and verify its request wiring. Two live requests from
-the existing disposable guest returned 40 TMDB candidates each. Temporary seed
-removed; real-account data, purchases and AI budgets unchanged.
+Rotation uses the available TMDB pool even when the provider cache is unchanged.
+It visits unused matches before cycling back to older batches. If there are too
+few alternatives, existing picks fill the remaining spaces; if there are none
+or the fetch fails, the displayed batch stays intact. Filter/action controls
+are disabled during refresh and re-enabled on success or failure. Updated pins,
+order and recent-batch history are scoped to the viewer on this device.
+
+Final client validation: 48 checks across recommendation refresh, guest and
+registered-user Home wiring, recommendation actions, poster ordering and Actor
+Connect results passed. They cover all three filters replacing 20 cached picks,
+Home remount persistence, hidden-media order, three-batch rotation, no-new-picks,
+failed fetch/retry, saved/dismissed exclusion and the exact restored Pro copy.
+TypeScript and native web bundle passed. Earlier live request verification
+returned 40 TMDB candidates per request from the disposable guest; its temporary
+seed was removed. No new live AI calls or cap/purchase changes.
