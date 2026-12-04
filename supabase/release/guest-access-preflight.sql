@@ -17,7 +17,7 @@ SELECT c.relname AS table_name,c.relrowsecurity AS rls,
   FROM pg_policies p WHERE p.schemaname='public' AND p.tablename=c.relname) AS policies
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname='public' AND c.relkind='r' AND c.relname IN
- ('user_media','user_collection','user_packs','cinegeek_xp','cinegeek_xp_events','cinegeek_unlocks',
+ ('user_titles','user_stats','user_ai_usage','cinegeek_games','cinegeek_ai_permissions','smart_list_interpretations','user_collection','user_packs','cinegeek_xp','cinegeek_xp_events','cinegeek_unlocks',
   'cinegeek_focus_sessions','cinegeek_private_test_grants','cinegeek_private_monthly_grants',
   'companion_pro_entitlements','apple_review_entitlements','apple_production_owners','apple_review_owners',
   'subtitle_chunks','season_summaries','ai_conversations') ORDER BY c.relname;
@@ -30,4 +30,7 @@ WHERE n.nspname='public' AND p.proname IN
  ('apple_production_deliver','apple_review_deliver','apple_review_can_deliver','active_companion_entitlement',
  'get_apple_purchase_configuration','get_apple_review_configuration','apple_production_owner',
  'apple_review_owner','apple_production_restore_guest','apple_review_restore_guest') ORDER BY p.proname;
+SELECT t.tgname AS trigger_name,pg_get_triggerdef(t.oid) AS definition,p.proname AS function_name,pg_get_functiondef(p.oid) AS function_definition
+FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid
+WHERE t.tgrelid='auth.users'::regclass AND NOT t.tgisinternal;
 ROLLBACK;
