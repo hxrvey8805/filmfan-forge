@@ -37,6 +37,7 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
+        "npm:@apple/app-store-server-library@3.1.0",
         "npm:@capacitor/android@8.6.0",
         "npm:@capacitor/app@8.1.2",
         "npm:@capacitor/cli@8.6.0",
