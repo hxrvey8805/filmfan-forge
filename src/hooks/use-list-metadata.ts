@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { titleKey, type LibraryTitle, type MetadataField } from "@/lib/home-lists";
 import { cachedListMetadata, listMetadata, type ListMetadataResult } from "@/lib/list-metadata";
 
-export function useListMetadata(titles: LibraryTitle[], fields: MetadataField[], refresh: string) {
+export function useListMetadata(titles: LibraryTitle[], fields: MetadataField[], refresh: string, priority: "foreground" | "background" = "foreground") {
   // Reordering posters or editing a list name must not restart catalogue requests.
   const key = JSON.stringify({
     fields: [...new Set(fields)].sort(),
@@ -32,7 +32,7 @@ export function useListMetadata(titles: LibraryTitle[], fields: MetadataField[],
       busy = true;
       publish({ facts: cachedListMetadata(candidates, query.fields), failed: false }, true);
       try {
-        const value = await listMetadata(candidates, controller.signal, query.fields, progress => publish(progress, true));
+        const value = await listMetadata(candidates, controller.signal, query.fields, priority === "foreground" ? progress => publish(progress, true) : undefined, priority);
         failed = value.failed;
         retryAt = value.retryAt ?? 0;
         publish(value, false);
@@ -46,9 +46,10 @@ export function useListMetadata(titles: LibraryTitle[], fields: MetadataField[],
     const resume = () => { if (failed && Date.now() >= retryAt && document.visibilityState === "visible") void run(false); };
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", resume);
     void run(true);
-    return () => { controller.abort(); clearTimeout(timer); window.removeEventListener("online", resume); window.removeEventListener("focus", resume); };
-  }, [key, query, attempt, refresh]);
+    return () => { controller.abort(); clearTimeout(timer); window.removeEventListener("online", resume); window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); };
+  }, [key, query, attempt, refresh, priority]);
   return {
     facts: state.key === key ? state.facts : cachedListMetadata(query.titles, query.fields),
     pending: state.key !== key || state.pending,

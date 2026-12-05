@@ -16,6 +16,7 @@ import SearchModal from "@/components/SearchModal";
 import CustomFilterDialog from "@/components/CustomFilterDialog";
 import type { LibraryShelf } from "@/lib/list-sources";
 import { HomeLists } from "@/components/HomeLists";
+import { readLibraryTitles } from "@/lib/library-read";
 import { titleKey } from "@/lib/home-lists";
 import { addLibraryTitle, addOrMoveLibraryTitle, moveLibraryTitle, LibraryConflictError } from "@/lib/library-title-service";
 import { SHELF_LABELS } from "@/lib/library-shelves";
@@ -146,12 +147,8 @@ const Index = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data, error } = await supabase
-        .from("user_titles")
-        .select("*")
-        .eq("user_id", user.id);
-
-      if (error) throw error;
+      const data = await readLibraryTitles(user.id, () => active.current && request === libraryRequest.current);
+      if (!data) return;
       if (!active.current || request !== libraryRequest.current) return;
 
       const favouriteItems = data

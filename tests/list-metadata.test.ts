@@ -53,7 +53,7 @@ it("publishes a fast batch before a slow batch completes, and a failed batch doe
   const {requests}=delayedCatalogue(), progress=vi.fn();
   const titles=Array.from({length:45},(_,i)=>movie(10000+i));
   const result=listMetadata(titles,new AbortController().signal,["topic"],progress);
-  expect(requests).toHaveLength(2);
+  await vi.waitFor(()=>expect(requests).toHaveLength(2));
   requests[1].resolve(details(requests[1].ids));
   await vi.waitFor(()=>expect(progress.mock.calls.some(([value])=>value.facts.has("movie:10020"))).toBe(true));
   expect(requests).toHaveLength(3);
@@ -72,7 +72,7 @@ it("shares overlapping lookups and keeps them alive when one list closes",async(
   const first=listMetadata([movie(11000),movie(11001)],firstController.signal,["topic"]);
   const cancelled=expect(first).rejects.toMatchObject({name:"AbortError"});
   const second=listMetadata([movie(11001),movie(11002)],new AbortController().signal,["topic"]);
-  expect(requests.map(r=>r.ids)).toEqual([[11000,11001],[11002]]);
+  await vi.waitFor(()=>expect(requests.map(r=>r.ids)).toEqual([[11000,11001],[11002]]));
   firstController.abort();
   await cancelled;
   expect(requests.every(r=>!r.signal.aborted)).toBe(true);
@@ -92,7 +92,7 @@ it("limits all simultaneous list checks to two catalogue requests and keeps movi
     listMetadata([{...movie(12000),type:"tv"}],signal,["topic"]),
     listMetadata([movie(12001)],signal,["topic"]),
   ]);
-  expect(requests).toHaveLength(2);
+  await vi.waitFor(()=>expect(requests).toHaveLength(2));
   requests[0].resolve(details(requests[0].ids));
   await vi.waitFor(()=>expect(requests).toHaveLength(3));
   requests[1].resolve(details(requests[1].ids));requests[2].resolve(details(requests[2].ids));
@@ -115,6 +115,7 @@ it("publishes a new title while an older shared lookup is pending, and retains i
   const {requests}=delayedCatalogue(), progress=vi.fn(), signal=new AbortController().signal;
   const older=listMetadata([movie(14000)],signal,["topic"]);
   const updated=listMetadata([movie(14000),movie(14001)],signal,["topic"],progress);
+  await vi.waitFor(()=>expect(requests).toHaveLength(2));
   requests[1].resolve(details([14001]));
   await vi.waitFor(()=>expect(progress.mock.calls.some(([value])=>value.facts.has("movie:14001"))).toBe(true));
   requests[0].resolve(new Response("failed",{status:503}));
@@ -126,7 +127,7 @@ it("promotes the list being opened ahead of queued background checks without dup
   const {requests}=delayedCatalogue(), signal=new AbortController().signal;
   const background=[15000,15001,15002,15003].map(id=>listMetadata([movie(id)],signal,["topic"],undefined,"background"));
   const opened=listMetadata([movie(15003)],signal,["topic"]);
-  expect(requests.map(r=>r.ids)).toEqual([[15000],[15001]]);
+  await vi.waitFor(()=>expect(requests.map(r=>r.ids)).toEqual([[15000],[15001]]));
   requests[0].resolve(details([15000]));
   await vi.waitFor(()=>expect(requests).toHaveLength(3));
   expect(requests[2].ids).toEqual([15003]);

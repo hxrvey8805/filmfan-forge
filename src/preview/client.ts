@@ -89,6 +89,9 @@ function from(table: string) {
   const predicates: ((row: Row) => boolean)[] = [];
   let operation = "select";
   let payload: Row[] = [];
+  let sort: { key: string; ascending: boolean } | undefined;
+  let maximum: number | undefined;
+  let counted = false;
   const execute = () => {
     const all = tables[table] ?? [];
     const matches = (row: Row) => predicates.every(p => p(row));
@@ -111,14 +114,18 @@ function from(table: string) {
       }
       tables[table] = next;
     } else if (operation === "delete") tables[table] = all.filter(row => !matches(row));
-    return { data: rows, error: null };
+    const count = counted ? rows.length : null;
+    if (sort) rows = [...rows].sort((a, b) => String(a[sort.key]).localeCompare(String(b[sort.key])) * (sort.ascending ? 1 : -1));
+    if (maximum !== undefined) rows = rows.slice(0, maximum);
+    return { data: rows, error: null, count };
   };
   const query = {
-    select: () => query,
+    select: (_columns?: string, options?: { count?: string }) => { counted = !!options?.count; return query; },
     eq: (key: string, value: unknown) => { predicates.push(row => row[key] === value); return query; },
     lte: (key: string, value: number) => { predicates.push(row => Number(row[key]) <= value); return query; },
-    order: () => query,
-    limit: () => query,
+    gt: (key: string, value: string) => { predicates.push(row => String(row[key]) > value); return query; },
+    order: (key: string, options?: { ascending?: boolean }) => { sort = { key, ascending: options?.ascending !== false }; return query; },
+    limit: (value: number) => { maximum = value; return query; },
     insert: (value: Row | Row[]) => { operation = "insert"; payload = Array.isArray(value) ? value : [value]; return query; },
     update: (value: Row) => { operation = "update"; payload = [value]; return query; },
     delete: () => { operation = "delete"; return query; },

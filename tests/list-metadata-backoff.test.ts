@@ -11,6 +11,7 @@ it.each([
   [429, null, 60000],
   [429, "invalid", 60000],
   [503, "120", 120000],
+  [504, "120", 120000],
 ] as const)("respects %s Retry-After %s across lists and recovers without caching the failure", async (status, header, delay) => {
   const { listMetadata, cachedListMetadata } = await import("../src/lib/list-metadata");
   const fetch = vi.fn().mockResolvedValueOnce(details(1))
@@ -41,7 +42,7 @@ it("stops queued requests after rate limiting while allowing an already-running 
   const fetch = vi.fn(() => new Promise<Response>(resolve => requests.push(resolve)));
   vi.stubGlobal("fetch", fetch);
   const work = [1, 2, 3].map(id => listMetadata([movie(id)], new AbortController().signal, ["topic"]));
-  expect(fetch).toHaveBeenCalledTimes(2);
+  await vi.waitFor(()=>expect(fetch).toHaveBeenCalledTimes(2));
   requests[0](new Response("busy", { status: 429, headers: { "Retry-After": "1000" } }));
   expect((await work[0]).failed).toBe(true);
   expect((await work[2]).retryAt).toBe(Date.now() + 1000000);

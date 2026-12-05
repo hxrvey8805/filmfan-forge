@@ -1,7 +1,30 @@
 import { titleKey, type LibraryTitle, type TitleFacts, type MetadataField, type FactField } from "./home-lists";
 import { catalogueReleaseDate } from "./list-release";
+import { readStoredListFacts, writeStoredListFacts, type StoredListFacts } from "./list-metadata-store";
 
-const cache = new Map<string, { facts: TitleFacts; until: number }>();
+const cache = new Map<string, StoredListFacts>();
+const restoring = new Map<string, Promise<void>>();
+const cacheKey = (title: Pick<LibraryTitle, "type" | "id">, field: MetadataField) => titleKey(title) + ":" + field;
+function fresh(key: string) {
+  const row = cache.get(key);
+  if (row && row.until > Date.now()) return row;
+  cache.delete(key);
+}
+async function restoreFacts(titles: LibraryTitle[], fields: MetadataField[]) {
+  const keys = [...new Set(titles.flatMap(t => fields.map(field => cacheKey(t, field))))].filter(key => !fresh(key));
+  const waiting = new Set(keys.flatMap(key => restoring.get(key) ?? []));
+  const missing = keys.filter(key => !restoring.has(key));
+  if (missing.length) {
+    const work = readStoredListFacts(missing).then(rows => {
+      for (const row of rows) if (!fresh(row.key)) cache.set(row.key, row);
+    }).catch(() => { /* Storage failure must not prevent a catalogue lookup. */ }).finally(() => {
+      for (const key of missing) restoring.delete(key);
+    });
+    for (const key of missing) restoring.set(key, work);
+    waiting.add(work);
+  }
+  await Promise.all(waiting);
+}
 type Priority = "foreground" | "background";
 type Job = { promise: Promise<void>; promote: () => void };
 const pending = new Map<string, Job>();
@@ -30,11 +53,23 @@ function drain() {
 const fieldSet = (fields: MetadataField[]) => [...new Set(fields)].sort();
 
 export function cachedListMetadata(titles: LibraryTitle[], requested: MetadataField[]) {
-  const suffix = ":" + fieldSet(requested).join(",");
+  const fields = fieldSet(requested);
   const facts = new Map<string, TitleFacts>();
   for (const title of titles) {
-    const key = titleKey(title), item = cache.get(key + suffix);
-    if (item && item.until > Date.now()) facts.set(key, item.facts);
+    const result: TitleFacts = { directors: [], genres: [], minutes: [], entities: {} };
+    let found = false;
+    for (const field of fields) {
+      const item = fresh(cacheKey(title, field));
+      if (!item) continue;
+      found = true;
+      if (field === "runtime") result.minutes = item.facts.minutes;
+      else if (field === "release") result.releaseDates = item.facts.releaseDates;
+      else {
+        result[fieldKeys[field]] = item.facts[fieldKeys[field]] ?? [];
+        result.entities![field] = item.facts.entities?.[field] ?? [];
+      }
+    }
+    if (found) facts.set(titleKey(title), result);
   }
   return facts;
 }
@@ -51,6 +86,13 @@ const paths: Record<FactField, string> = {
   topic: "((wdt:P921|wdt:P136)/wdt:P279*|wdt:P179+|wdt:P179*/wdt:P8345|wdt:P674)",
 };
 const fieldKeys = { director: "directors", genre: "genres", actor: "actors", country: "countries", language: "languages", studio: "studios", topic: "topics" } as const;
+function fieldFacts(facts: TitleFacts, field: MetadataField): TitleFacts {
+  const result: TitleFacts = { directors: [], genres: [], minutes: [], entities: {} };
+  if (field === "runtime") result.minutes = facts.minutes;
+  else if (field === "release") result.releaseDates = facts.releaseDates;
+  else { result[fieldKeys[field]] = facts[fieldKeys[field]] ?? []; result.entities![field] = facts.entities?.[field] ?? []; }
+  return result;
+}
 export function metadataQuery(type: LibraryTitle["type"], ids: number[], fields: MetadataField[]) {
   const safeIds = [...new Set(ids.filter(id => Number.isSafeInteger(id) && id > 0))];
   const branches = [...new Set(fields)].flatMap(field => {
@@ -102,6 +144,7 @@ export function factsFromBindings(type: LibraryTitle["type"], ids: number[], row
 }
 
 // Only public catalogue IDs are sent. No list names, account IDs or watch progress.
+class CatalogueTimeoutError extends Error {}
 async function loadBatch(type: LibraryTitle["type"], ids: number[], fields: MetadataField[]) {
   const query = metadataQuery(type, ids, fields);
   if (!query) return;
@@ -114,7 +157,7 @@ async function loadBatch(type: LibraryTitle["type"], ids: number[], fields: Meta
       signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
     });
     if (!response.ok) {
-      if (response.status === 429 || response.status === 503) {
+      if (response.status === 429 || response.status === 503 || response.status === 504) {
         const header = response.headers.get("Retry-After");
         const seconds = header && /^\d+$/.test(header.trim()) ? Number(header) : null;
         const until = seconds !== null ? Date.now() + seconds * 1000 : header ? Date.parse(header) : NaN;
@@ -122,25 +165,58 @@ async function loadBatch(type: LibraryTitle["type"], ids: number[], fields: Meta
         const fallback = response.status === 429 ? Date.now() + 60_000 : 0;
         retryAfter = Math.max(retryAfter, Number.isFinite(until) ? until : fallback);
       }
+      if (response.status === 504) throw new CatalogueTimeoutError("Catalogue query timed out");
       throw Error("Could not load title details");
     }
     const rows = (await response.json()).results?.bindings;
     if (!Array.isArray(rows)) throw Error("Invalid title details");
     const result = factsFromBindings(type, ids, rows);
-    for (const [key, facts] of result) cache.set(key + ":" + fields.join(","), { facts, until: Date.now() + 3_600_000 });
+    const saved: StoredListFacts[] = [];
+    for (const [key, facts] of result) for (const field of fields) {
+      const known = field === "runtime" ? facts.minutes.length : field === "release" ? facts.releaseDates?.length
+        : (facts[fieldKeys[field]]?.length || facts.entities?.[field]?.length);
+      // Release schedules change frequently. Empty catalogue results are unknown,
+      // not a confirmed non-match, and get another chance much sooner.
+      const ttl = !known ? 300_000 : field === "release" ? 3_600_000 : 86_400_000;
+      const row = { key: key + ":" + field, field, facts: fieldFacts(facts, field), until: Date.now() + ttl };
+      cache.set(row.key, row); saved.push(row);
+    }
+    await writeStoredListFacts(saved);
   } finally {
     clearTimeout(timeout);
   }
 }
 
+async function loadRecoveringBatch(type: LibraryTitle["type"], ids: number[], fields: MetadataField[]) {
+  try { await loadBatch(type, ids, fields); }
+  catch (error) {
+    // Expensive catalogue joins can time out for a large batch. Retry smaller
+    // pieces once; don't rerun the same expensive query or bypass rate limits.
+    const timeout = error instanceof CatalogueTimeoutError || (error instanceof Error && error.name === "AbortError");
+    if (!timeout || ids.length <= 5 || retryAfter > Date.now()) throw error;
+    let failure: unknown;
+    for (let i = 0; i < ids.length; i += 5) {
+      try { await loadBatch(type, ids.slice(i, i + 5), fields); }
+      catch (error) { failure = error; if (retryAfter > Date.now()) break; }
+    }
+    if (failure) throw failure;
+  }
+}
+
 async function requestBatch(type: LibraryTitle["type"], ids: number[], fields: MetadataField[], priority: Priority, settled: (failed: boolean) => void) {
-  const keys = ids.map(id => type + ":" + id + ":" + fields.join(","));
+  const keys = ids.flatMap(id => fields.map(field => cacheKey({type, id}, field)));
   const waiting = new Set(keys.flatMap(key => pending.get(key) ?? []));
   if (priority === "foreground") for (const job of waiting) job.promote();
-  const fresh = ids.filter((_, i) => !pending.has(keys[i]) && (cache.get(keys[i])?.until ?? 0) <= Date.now());
-  if (fresh.length) {
-    const freshKeys = fresh.map(id => type + ":" + id + ":" + fields.join(","));
-    const job = schedule(() => loadBatch(type, fresh, fields), priority);
+  const groups = new Map<string, { ids: number[]; fields: MetadataField[] }>();
+  for (const id of ids) {
+    const missing = fields.filter(field => !pending.has(cacheKey({type, id}, field)) && !fresh(cacheKey({type, id}, field)));
+    if (!missing.length) continue;
+    const key = missing.join(","), group = groups.get(key) ?? { ids: [], fields: missing };
+    group.ids.push(id); groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    const freshKeys = group.ids.flatMap(id => group.fields.map(field => cacheKey({type, id}, field)));
+    const job = schedule(() => loadRecoveringBatch(type, group.ids, group.fields), priority);
     job.promise = job.promise.finally(() => {
       for (const key of freshKeys) if (pending.get(key) === job) pending.delete(key);
     });
@@ -166,15 +242,16 @@ function untilCancelled<T>(work: Promise<T>, signal: AbortSignal) {
 
 export async function listMetadata(titles: LibraryTitle[], signal: AbortSignal, requested: MetadataField[] = ["director", "genre", "runtime"], onProgress?: (result: ListMetadataResult) => void, priority: Priority = "foreground"): Promise<ListMetadataResult> {
   const fields = fieldSet(requested);
-  const suffix = ":" + fields.join(",");
   let failed = false;
   const snapshot = (): ListMetadataResult => ({ facts: cachedListMetadata(titles, fields), failed, ...(failed && retryAfter > Date.now() ? { retryAt: retryAfter } : {}) });
   if (signal.aborted) throw new DOMException("List closed", "AbortError");
   onProgress?.(snapshot());
   if (!fields.length) return snapshot();
+  await untilCancelled(restoreFacts(titles, fields), signal);
+  onProgress?.(snapshot());
   const batches: { type: LibraryTitle["type"]; ids: number[] }[] = [];
   for (const type of ["movie", "tv"] as const) {
-    const ids = [...new Set(titles.filter(t => t.type === type && Number.isSafeInteger(t.id) && t.id > 0 && (cache.get(titleKey(t) + suffix)?.until ?? 0) <= Date.now()).map(t => t.id))];
+    const ids = [...new Set(titles.filter(t => t.type === type && Number.isSafeInteger(t.id) && t.id > 0 && fields.some(field => !fresh(cacheKey(t, field)))).map(t => t.id))];
     for (let i = 0; i < ids.length; i += 20) batches.push({ type, ids: ids.slice(i, i + 20) });
   }
   if (batches.length && retryAfter > Date.now()) { failed = true; return snapshot(); }
@@ -192,7 +269,6 @@ export async function listMetadata(titles: LibraryTitle[], signal: AbortSignal, 
       }), signal); }
       catch (error) { if (signal.aborted) throw error; failed = true; }
       if (signal.aborted) throw new DOMException("List closed", "AbortError");
-      onProgress?.(snapshot());
     }
   }
   await Promise.all([worker(), worker()]);

@@ -16,11 +16,18 @@ import "./home-lists.css";
 import SearchModal from "./SearchModal";
 import { describeRule, ruleFromName, titleKey, uniqueTitles, type HomeList, type LibraryTitle, type ListRule } from "@/lib/home-lists";
 import { homeListKey, listChangeEvent, readLists, writeLists } from "@/lib/home-list-storage";
-import { listMetadata } from "@/lib/list-metadata";
 import { localDateKey } from "@/lib/list-release";
 
 type Props = { viewer: string; shelves: LibraryShelf[]; onOpen: (t: LibraryTitle) => void; onTitleActions?: (source: string, title: LibraryTitle, anchor: HTMLElement) => void };
 const examples = ["Action", "Comedy movies", "Horror under 90 minutes", "Friday options"];
+
+function WarmSmartList({ list, sources, allTitles }: { list: SmartList; sources: Map<string, ListSource>; allTitles: LibraryTitle[] }) {
+  const pool = useMemo(() => resolveList(list, sources, allTitles, new Map()), [list, sources, allTitles]);
+  // The loader checks only missing/expired facts. Keep this mounted while the
+  // folder is closed, including on app launch and after an interrupted scan.
+  useListMetadata(pool.candidates.map(item => item.title), pool.fields, "", "background");
+  return null;
+}
 
 function SmartShelf({ list, sources, allTitles, onOpen, viewer, onTitleActions }: {
   list: SmartList; sources: Map<string, ListSource>; allTitles: LibraryTitle[]; onOpen: Props["onOpen"]; viewer: string; onTitleActions: Props["onTitleActions"];
@@ -86,24 +93,6 @@ export function HomeLists({ viewer, shelves, onOpen, onTitleActions }: Props) {
   const sourceList = useMemo(() => [...shelves, ...lists.filter(l=>pro || l.mode!=="smart")], [shelves, lists, pro]);
   const sources = useMemo(() => new Map(sourceList.map(s => [s.id, s])), [sourceList]);
   const allTitles = useMemo(() => savedTitles(sourceList), [sourceList]);
-  const previousPools = useRef(new Map<string, { fields: string; keys: Set<string> }>());
-  useEffect(() => {
-    const next = new Map<string, { fields: string; keys: Set<string> }>();
-    const controller = new AbortController();
-    if (pro) for (const list of lists) {
-      if (list.mode !== "smart") continue;
-      const pool = resolveList(list, sources, allTitles, new Map());
-      const fields = pool.fields.join(","), old = previousPools.current.get(list.id);
-      next.set(list.id, { fields, keys: new Set(pool.candidates.map(item => titleKey(item.title))) });
-      // Warm only additions to an existing rule, even when its folder is closed.
-      // Opening a new rule handles its initial scan without loading every saved list.
-      if (!old || old.fields !== fields) continue;
-      const additions = pool.candidates.filter(item => !old.keys.has(titleKey(item.title))).map(item => item.title);
-      if (additions.length) void listMetadata(additions, controller.signal, pool.fields, undefined, "background").catch(() => { /* The open list can retry. */ });
-    }
-    previousPools.current = next;
-    return () => controller.abort();
-  }, [lists, sources, allTitles, pro]);
   const sourceOptions = sourceList.filter(s => editor !== "edit" || !active || !dependsOn(s, active, sources));
   const validSources = sourceSelection?.filter(id => sourceOptions.some(s => s.id === id));
   const canSave = !!name.trim() && (mode === "manual" || (!!rule && (validSources === undefined || validSources.length > 0)));
@@ -162,6 +151,7 @@ export function HomeLists({ viewer, shelves, onOpen, onTitleActions }: Props) {
     } catch { toast.error("Couldn’t import the older lists."); }
   }
   return <section id="my-lists" aria-label="My lists" className="home-library scroll-mt-24">
+    {pro && lists.map(list => list.mode === "smart" && <WarmSmartList key={list.id} list={list} sources={sources} allTitles={allTitles} />)}
     <div className="lists-heading">
       <div><h2 className="text-xl sm:text-2xl font-semibold tracking-tight">My lists</h2>
         <p className="text-sm text-muted-foreground">{lists.length ? `${lists.length} saved ${lists.length === 1 ? "list" : "lists"}` : "Organise your next watch."}</p>

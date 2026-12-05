@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HomeLists } from "../src/components/HomeLists";
 import { homeListKey, writeLists } from "../src/lib/home-list-storage";
@@ -32,6 +32,7 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 async function finish(index: number, field = "topic", value = "Christmas film") {
+  await act(async () => { await vi.waitFor(() => expect(requests[index]).toBeTruthy()); });
   const request = requests[index];
   await act(async () => request.resolve(Response.json({ results: { bindings: request.ids.map(id => ({ id: { value: String(id) }, field: { value: field }, value: { value } })) } })));
 }
@@ -45,7 +46,7 @@ it("keeps verified posters visible, adds a movie before a slow TV lookup finishe
   view.rerender(<HomeLists viewer="test" shelves={source([old, film, show])} onOpen={() => {}} />);
   expect(present(old)).toBeTruthy();
   expect(screen.getByText("Checking new matches…")).toBeTruthy();
-  expect(requests.slice(1).map(r => r.ids)).toEqual([[film.id], [show.id]]);
+  await waitFor(() => expect(requests.slice(1).map(r => r.ids)).toEqual([[film.id], [show.id]]));
   await finish(1);
   expect(present(old)).toBeTruthy(); expect(present(film)).toBeTruthy(); absent(show);
   // Membership changes are synchronous even while metadata is still arriving.
@@ -56,21 +57,48 @@ it("keeps verified posters visible, adds a movie before a slow TV lookup finishe
   expect(requests).toHaveLength(3);
 });
 
-it("checks additions while closed, ignores unrelated shelves, and shows warmed matches immediately on opening", async () => {
+it("prepares saved lists on launch while closed, ignores unrelated shelves, and checks only additions", async () => {
   const old = title("Older film"), film = title("New film"), unrelated = title("Outside the source");
   const view = render(<HomeLists viewer="test" shelves={source([old])} onOpen={() => {}} />);
-  expect(requests).toHaveLength(0);
+  await finish(0); expect(requests[0].ids).toEqual([old.id]);
   view.rerender(<HomeLists viewer="test" shelves={source([old], [unrelated])} onOpen={() => {}} />);
-  expect(requests).toHaveLength(0);
+  await act(async () => {}); expect(requests).toHaveLength(1);
   view.rerender(<HomeLists viewer="test" shelves={source([old, film], [unrelated])} onOpen={() => {}} />);
-  expect(requests[0].ids).toEqual([film.id]);
-  await finish(0);
+  await finish(1); expect(requests[1].ids).toEqual([film.id]);
   tap("Christmas");
-  expect(present(film)).toBeTruthy(); absent(unrelated);
-  expect(requests[1].ids).toEqual([old.id]);
-  await finish(1);
+  expect(present(old)).toBeTruthy(); expect(present(film)).toBeTruthy(); absent(unrelated);
   tap("Christmas"); tap("Christmas");
-  expect(present(film)).toBeTruthy(); expect(present(old)).toBeTruthy();
+  await act(async () => {}); expect(requests).toHaveLength(2);
+});
+
+it("finishes a closed large list after its source changes during a scan, without losing the unstarted batches", async () => {
+  const titles = Array.from({length: 65}, (_, i) => title(`Christmas film ${i}`));
+  const added = title("Newest Christmas film");
+  const view = render(<HomeLists viewer="test" shelves={source(titles)} onOpen={() => {}} />);
+  await waitFor(() => expect(requests).toHaveLength(2));
+  view.rerender(<HomeLists viewer="test" shelves={source([...titles, added])} onOpen={() => {}} />);
+  // Both in-flight chunks still finish; every remaining title is then checked.
+  let completed = 0, index = 0;
+  while (completed < 66) {
+    await finish(index);
+    completed += requests[index++].ids.length;
+    await act(async () => {});
+  }
+  expect(new Set(requests.flatMap(request => request.ids)).size).toBe(66);
+  expect(requests.flatMap(request => request.ids)).toHaveLength(66);
+  tap("Christmas");
+  for (const film of [...titles, added]) expect(present(film)).toBeTruthy();
+});
+
+it("retries a failed batch while the folder is closed and opens with all matches ready", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const film = title("Recovered in background");
+  render(<HomeLists viewer="test" shelves={source([film])} onOpen={() => {}} />);
+  await act(async () => {});
+  await act(async () => requests[0].resolve(new Response("busy", { status: 503 })));
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  await finish(1);
+  tap("Christmas"); expect(present(film)).toBeTruthy();
   expect(requests).toHaveLength(2);
 });
 
@@ -97,7 +125,7 @@ it("does not restart a pending lookup for poster reordering or let an old rule r
   const view = render(<HomeLists viewer="test" shelves={source([a, b])} onOpen={() => {}} />);
   tap("Christmas");
   view.rerender(<HomeLists viewer="test" shelves={source([b, a])} onOpen={() => {}} />);
-  expect(requests).toHaveLength(1);
+  await waitFor(() => expect(requests).toHaveLength(1));
   await act(async () => writeLists(homeListKey("test"), [{ ...christmas, mode: "smart", sources: ["watch"], rule: { kind: "actor", value: "Tom Hanks", scope: "all" } }]));
   expect(requests).toHaveLength(2);
   expect(requests[1].query).toContain("wdt:P161");
@@ -111,6 +139,7 @@ it("retries a temporary failure once, then waits for a manual retry or connectio
   const film = title("Retry film");
   render(<HomeLists viewer="test" shelves={source([film])} onOpen={() => {}} />);
   tap("Christmas");
+  await act(async () => {});
   await act(async () => requests[0].resolve(new Response("busy", { status: 503 })));
   expect(screen.getByText("Couldn’t finish checking your titles.")).toBeTruthy();
   expect(screen.queryByText("No confirmed matches yet.")).toBeNull();
@@ -121,6 +150,7 @@ it("retries a temporary failure once, then waits for a manual retry or connectio
   expect(requests).toHaveLength(2);
   expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   await act(async () => window.dispatchEvent(new Event("online")));
+  await act(async () => {});
   expect(requests).toHaveLength(3);
   await finish(2); expect(present(film)).toBeTruthy();
 });
@@ -131,6 +161,7 @@ it("waits for catalogue rate-limit recovery, including across focus events, befo
   render(<HomeLists viewer="test" shelves={source([film])} onOpen={() => {}} />);
   tap("Christmas");
   expect(screen.queryByText("No confirmed matches yet.")).toBeNull();
+  await act(async () => {});
   await act(async () => requests[0].resolve(new Response("busy", { status: 429, headers: { "Retry-After": "120" } })));
   expect(screen.getByText("Couldn’t finish checking your titles.")).toBeTruthy();
   await act(async () => vi.advanceTimersByTimeAsync(3000));
