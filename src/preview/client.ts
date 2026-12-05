@@ -239,6 +239,15 @@ export const supabase = {
     if(name==='redeem_cinegeek_xp'){
       const request=String(args.p_request),item=String(args.p_item),existing=previewRedemptions.get(request);
       if(existing)return existing.item===item?{data:existing,error:null}:unavailable();
+      if(item==='pack:actor'||item==='pack:director'){
+        if(previewXp<150)return {data:null,error:{message:'Not enough XP',code:'P0001'}};
+        const type=item.slice(5),packId=crypto.randomUUID();
+        tables.user_packs.push({id:packId,user_id:user.id,pack_type:type,is_opened:false,earned_at:new Date().toISOString()});
+        previewPackPeople[packId]={...previewPackPeople[`preview-${type}`]};
+        previewXp-=150;
+        const receipt={item,packId};previewRedemptions.set(request,receipt);
+        return {data:receipt,error:null};
+      }
       if(plan!=='monthly'||item!=='skin:random')return {data:null,error:{message:'Monthly Pro random skins only',code:'P0001'}};
       const skins=['breaking','stranger','trek','matrix','jurassic','jedi','chucky','karate','mha','peaky','spider','hogwarts','thrones','pulp','social','squid','dune','scar','gladiator','wolf'];
       const skin=skins.find(key=>!previewSkins.has(key));

@@ -1,6 +1,7 @@
 import {getPackCatalogue,PACK_CATALOGUE_VERSION,type PackType} from '../../supabase/functions/_shared/pack-catalogue';
+import type {ReactNode} from 'react';
 
-export function PackOdds({type,drawn=false,version}:{type?:PackType;drawn?:boolean;version?:unknown}){
+export function PackOdds({type,drawn=false,version,children}:{type?:PackType;drawn?:boolean;version?:unknown;children?:ReactNode}){
   const known=getPackCatalogue(version);
   const unknown=drawn&&version!=null&&!known;
   const unrecorded=drawn&&version==null;
@@ -8,6 +9,7 @@ export function PackOdds({type,drawn=false,version}:{type?:PackType;drawn?:boole
   const catalogue=unknown?undefined:known??getPackCatalogue(PACK_CATALOGUE_VERSION)!;
   const types:PackType[]=type?[type]:['actor','director'];
   return <details className="pack-odds"><summary>Pack odds & details</summary>
+    {children}
     {previous&&<p>This saved draw uses an earlier catalogue. Its original odds are shown below.</p>}
     {unrecorded&&<p>This older reveal has no recorded odds. The current odds below apply only to new draws.</p>}
     {unknown&&<p>This draw uses a catalogue this app cannot display yet. Update CineGeek to view its odds. Your saved card stays the same.</p>}

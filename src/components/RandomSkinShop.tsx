@@ -40,10 +40,9 @@ function MonthlySkinShop({access,compact=false,onBalance}:Props&{access:ProAcces
   return <>
     {compact?<button type="button" className="geek-unlock-link" disabled={complete&&!pending} onClick={begin}>
       <Sparkles size={14}/>{pending?'Check pending unlock':complete?'Every skin unlocked':'Unlock with XP'}
-    </button>:<section className="destination-card random-skin-store">
-      <div className="random-skin-icon" aria-hidden="true"><Sparkles size={23}/></div>
-      <div><h2>Random Geek skin</h2><p>{complete?'Every skin is in your wardrobe.':'A new look. No duplicates.'}</p></div>
-      <strong>{price} XP</strong>
+    </button>:<section className="random-skin-store">
+      <div className="random-skin-preview" aria-hidden="true"><GeekAvatar look="karate" still/><GeekAvatar look="pulp" still/><GeekAvatar look="stranger" still/></div>
+      <div className="random-skin-offer"><div><h2>Random Geek skin</h2><p>{complete?'Every skin is in your wardrobe.':'A surprise look. No duplicates.'}</p></div><strong>{price} XP</strong></div>
       <Button disabled={disabled} onClick={begin}>{pending?'Check pending unlock':complete?'All skins unlocked':'Unlock a random skin'}</Button>
       {!complete&&!pending&&access.xp<RANDOM_SKIN_PRICE&&<small>{(RANDOM_SKIN_PRICE-access.xp).toLocaleString('en-GB')} more XP needed</small>}
     </section>}

@@ -6,7 +6,10 @@ import {Button} from '@/components/ui/button';
 import {toast} from 'sonner';
 import {RandomSkinShop} from '@/components/RandomSkinShop';
 import {PackOdds} from '@/components/PackOdds';
+import {ArrowUpRight,ChevronRight,Clapperboard,Star,Zap} from 'lucide-react';
+import {CineGeekFrames} from '@/components/GlassesWithLenses';
 import '@/components/collectibles.css';
+import '@/components/xp-store.css';
 const Store=({onBalance}:{onBalance?:(n:number)=>void})=>{
   const access=useProAccess();const [busy,setBusy]=useState(false);
   async function redeem(type:string){
@@ -16,13 +19,24 @@ const Store=({onBalance}:{onBalance?:(n:number)=>void})=>{
     }catch(e){toast.error(e instanceof Error?e.message:'Could not confirm the pack. Retry to check the same purchase.');}
     finally{setBusy(false);}
   }
-  return <div className="max-w-2xl mx-auto space-y-6"><header><p className="eyebrow">Earn it. Collect it.</p><h1 className="screen-heading">XP store</h1><p className="text-primary mt-3">{access?.xp.toLocaleString()??'—'} XP available</p></header>
-    <p className="text-sm text-muted-foreground">Build your dream cast. Collect six actors and six directors.</p>
-    <div className="grid min-[360px]:grid-cols-2 gap-3">{['actor','director'].map(type=><section className="destination-card flex flex-col" key={type}><h2 className="text-lg font-semibold capitalize">{type} pack</h2><p className="text-2xl font-bold my-4">150 XP</p><p className="text-sm leading-relaxed text-muted-foreground mb-4 flex-1">One random collectible.</p><Button className="w-full" disabled={busy||!access||access.xp<150} onClick={()=>void redeem(type)}>Get pack</Button></section>)}</div>
-    <p className="text-sm leading-relaxed text-muted-foreground">Full shelf? Replace a card for {CARD_REPLACEMENT_PRICE} XP when you keep a new one. Cards can’t be removed or sold. You can skip duplicates.</p>
-    <PackOdds/>
+  return <div className="xp-store">
+    <header className="xp-store-heading"><h1>XP store</h1><a href="/dashboard?tab=play&view=packs">Your collection <ArrowUpRight size={18} aria-hidden="true"/></a></header>
+    <div className="xp-store-packs">{(['actor','director'] as const).map(type=>{
+      const Icon=type==='actor'?Star:Clapperboard;
+      return <section className="xp-pack-card" key={type}>
+        <div className="xp-pack-art" data-pack={type} aria-hidden="true">
+          <div className="xp-pack-sleeve"><Icon size={16}/><CineGeekFrames className="xp-pack-mark"/><span>cine<span>geek</span>.</span></div>
+        </div>
+        <h2>{type==='actor'?'Actor pack':'Director pack'}</h2>
+        <p>One random {type}</p>
+        <Button className="xp-pack-action" aria-label={`Get ${type} pack for 150 XP`} disabled={busy||!access||access.xp<150} onClick={()=>void redeem(type)}><Zap size={16} aria-hidden="true"/>150 XP</Button>
+      </section>;
+    })}</div>
     <RandomSkinShop onBalance={onBalance}/>
-    <a className="block destination-card text-primary" href="/dashboard?tab=profile&view=wardrobe">Dress your Geek →</a>
-    <p className="text-sm text-muted-foreground">Earn XP in the arcade and by completing Focus sessions. XP cannot be bought or exchanged for cash.</p>
+    <a className="xp-store-wardrobe" href="/dashboard?tab=profile&view=wardrobe">Your wardrobe <ChevronRight size={18} aria-hidden="true"/></a>
+    <div className="xp-store-details">
+      <PackOdds><p>Collect six actors and six directors. Replace a card on a full shelf for {CARD_REPLACEMENT_PRICE} XP when you keep a new one. Cards can’t be removed or sold. You can skip a card, including duplicates.</p></PackOdds>
+      <details className="xp-store-about"><summary>About XP</summary><p>Earn XP in the arcade and by completing Focus sessions. XP cannot be bought or exchanged for cash.</p></details>
+    </div>
   </div>;
 };export default Store;
