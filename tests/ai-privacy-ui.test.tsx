@@ -42,11 +42,18 @@ it('does not share remembered permission with another account or the other AI fe
  fireEvent.click(screen.getByText('Question'));expect(screen.getByRole('dialog',{name:'Meet your AI Geek'})).toBeTruthy();expect(mock.send).not.toHaveBeenCalled();
  expect(mock.saved.get('owner')).toEqual({companion:true});
 });
-it('keeps essential sharing details visible while fuller privacy information is expandable',async()=>{
- render(tree());await waitFor(()=>expect((screen.getByText('Question')as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByText('Question'));
+it.each([
+ ['Question','To answer at your viewing point','OpenRouter and OpenAI'],
+ ['Smart list','Geek uses AI to suggest a Smart List rule. Only your description is sent to','OpenRouter and Baidu (ERNIE)'],
+])('keeps %s sharing details visible while fuller privacy information is expandable',async(action,summary,recipient)=>{
+ render(tree());await waitFor(()=>expect((screen.getByText('Question')as HTMLButtonElement).disabled).toBe(false));fireEvent.click(screen.getByText(action));
  const dialog=screen.getByRole('dialog');expect(dialog.getAttribute('aria-describedby')).toBeTruthy();
- expect(screen.getByText(/To answer at your viewing point/).textContent).toContain('timestamp and relevant story/chat context');
+ const message=document.getElementById(dialog.getAttribute('aria-describedby')!)!;
+ expect(message.textContent).toContain(summary);expect(message.textContent).toContain(recipient);
+ expect(message.closest('details')).toBeNull();
  const details=screen.getByText('Privacy details').closest('details');expect(details?.open).toBe(false);
+ expect(screen.getByText(/We’ll remember your choice/).closest('details')).toBe(details);
+ expect(screen.getByText(/Providers may retain requests/).closest('details')).toBe(details);
  fireEvent.click(screen.getByText('Privacy details'));expect(details?.open).toBe(true);
  expect(screen.getByRole('link',{name:'Read the privacy notice'}).getAttribute('href')).toBe('/privacy');
  expect(mock.send).not.toHaveBeenCalled();

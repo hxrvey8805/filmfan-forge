@@ -68,10 +68,10 @@ export function AIPrivacyProvider({children}:{children:ReactNode}){
      <summary>Privacy details <ChevronDown size={15} aria-hidden="true" /></summary>
      <div><p>{disclosure.data}</p><p>{disclosure.purpose}</p>
       <p>We don’t add your email, password or Apple payment details to AI prompts. Anything personal you type is part of your message. Providers may retain requests under their policies.</p>
+      <p>We’ll remember your choice. Change it in Profile → Account & privacy.</p>
       <Link to="/privacy" onClick={close}>Read the privacy notice</Link>
      </div>
     </details>
-    <p className="privacy-consent-remember">We’ll remember your choice.<span>Change it in Profile → Account & privacy.</span></p>
     {error&&<p className="privacy-consent-error" role="alert">{error}</p>}
     <div className="privacy-consent-actions"><Button className="privacy-consent-allow" disabled={busy} onClick={()=>void allow()}>{busy?'Saving…':'Allow and continue'}</Button><Button className="privacy-consent-decline" variant="ghost" disabled={busy} onClick={close}>Not now</Button></div>
    </>}

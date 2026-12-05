@@ -7,7 +7,7 @@ export const AI_DISCLOSURES:Record<AIFeature,{title:string;heading:string;summar
   data:'Your question, selected film or episode, viewing timestamp, relevant story context and any earlier chat needed to understand a follow-up.',
   purpose:'To explain the story and check the answer against your viewing point.'},
  smart_lists:{title:'AI list helper',heading:'Let Geek sort it',recipient:'OpenRouter and Baidu (ERNIE)',
-  summary:'To suggest a rule for your list, CineGeek shares only your list description with',
+  summary:'Geek uses AI to suggest a Smart List rule. Only your description is sent to',
   data:'Only the description you ask Geek to interpret. Your watch history and the titles in your lists are not sent to this AI helper.',
   purpose:'To suggest a matching rule for you to review before saving.'},
 };

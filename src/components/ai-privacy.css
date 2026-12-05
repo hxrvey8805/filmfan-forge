@@ -26,9 +26,7 @@
 .privacy-consent .privacy-consent-details > div { padding: 2px 0 15px; color: #b8bcc5; font-size: 14px; line-height: 1.65; }
 .privacy-consent .privacy-consent-details p { margin: 0 0 12px; }
 .privacy-consent .privacy-consent-details a { display: inline-flex; align-items: center; min-height: 44px; color: #ffd053; text-decoration: underline; text-underline-offset: 4px; }
-.privacy-consent .privacy-consent-remember { margin: 8px 0 20px; padding-top: 18px; border-top: 1px solid #ffffff0e; color: #d0d2d7; font-size: 14px; line-height: 1.65; }
-.privacy-consent .privacy-consent-remember span { display: block; color: #989fa9; font-size: 13px; }
-.privacy-consent .privacy-consent-actions { display: grid; gap: 6px; }
+.privacy-consent .privacy-consent-actions { display: grid; gap: 6px; margin-top: 12px; }
 .privacy-consent .privacy-consent-allow { min-height: 50px; height: auto; padding: 13px 16px; border-radius: 14px; background: #ffc107; color: #181813; font-size: 14px; font-weight: 750; }
 .privacy-consent .privacy-consent-allow:hover { background: #ffd04b; }
 .privacy-consent .privacy-consent-decline { min-height: 44px; height: auto; border-radius: 12px; color: #b8bcc5; font-size: 13px; }
@@ -42,7 +40,6 @@
 @media (max-height: 650px) {
   .privacy-consent .privacy-consent-mark { width: 48px; height: 48px; margin-bottom: 16px; border-radius: 14px; }
   .privacy-consent .privacy-consent-header { margin-bottom: 12px; }
-  .privacy-consent .privacy-consent-remember { margin-top: 4px; margin-bottom: 14px; padding-top: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .privacy-consent[role="dialog"], .privacy-consent-details summary svg { animation: none !important; transition: none; }
