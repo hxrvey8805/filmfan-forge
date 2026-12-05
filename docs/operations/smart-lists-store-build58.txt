@@ -1,0 +1,33 @@
+TestFlight build 58 — 5 December 2026
+
+Includes the cleaner card collection, redesigned XP store, Smart List metadata
+persistence and large-library recovery, refined Ask Geek helper, and concise AI
+consent message with expandable Privacy details. Actor Connect resume and shuffle
+persistence from build 57 remain included. No backend changes are required.
+
+Validation: 273 focused tests across 24 files passed, application TypeScript and
+git diff checks passed. Native build and archive succeeded. The signed package
+passed codesign verification and includes the new store, metadata cache and
+privacy copy. Family Controls, privacy manifest and native purchase gates match
+build 57. Preview fixtures are excluded. The bundled web assets match the frozen
+native source. Live salesEnabled=false was verified with the existing disposable
+guest; no app data or AI calls were created by that check.
+
+Source: 4d1477e28c6b576974ebbdbbe1b0bd2d0ee001f5
+Branch: fix/smart-list-speed-and-recovery (saved to origin)
+IPA SHA-256: 2ae518b4e0247ef169f46ab9d69f371a972751e47ffdb75c24e338d29b1c82a0
+
+Xcode Organizer confirmed App 1.0 (58) uploaded. Distribution is TestFlight
+Internal Only, for the existing CineGeek Owner Testing group. Apple processing
+and export compliance completed. CineGeek Owner Testing shows 1.0 (58) as
+Testing (one tester, 29 builds). Build ID:
+74120c2a-d01e-4541-989b-cf5e164ff531. Safari did not accept testing-note input;
+the checklist is retained in the private what-to-test.txt artifact.
+
+Release scope: TestFlight only. Real purchases stay disabled; spending/XP caps
+and subscription terms are unchanged. No website publication, backend deployment
+or App Store submission. A subsequent App Store release needs a distributable
+build rather than this internal-only build.
+
+Private artifacts and evidence:
+.cinegeek-private/smart-lists-store-build58-2026-12-05/
