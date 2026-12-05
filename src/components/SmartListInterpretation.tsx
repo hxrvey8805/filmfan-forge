@@ -1,11 +1,13 @@
 import {useAIPrivacy} from "./AIPrivacy";
 import { useEffect, useRef, useState } from "react";
-import { Search, Sparkles } from "lucide-react";
+import { Check, ChevronDown, Search, Sparkles } from "lucide-react";
 import { Button } from "./ui/button";
+import { CineGeekFrames } from "./GlassesWithLenses";
 import { findListCategories, ruleForChoice, type CatalogueChoice } from "@/lib/list-catalogue";
 import { describeRule, interpretListName, ruleFields, type FactField, type ListRule } from "@/lib/home-lists";
 import type { ListLookup } from "@/lib/list-intent";
 import { interpretListWithAI, type ListInterpretation } from "@/lib/list-ai";
+import { AI_DISCLOSURES } from "@/lib/privacy";
 
 const roleNames: Record<FactField,string> = { director:"Directed by",actor:"Starring",genre:"Genre or format",country:"Country of origin",language:"Original language",studio:"Produced by",topic:"Topic" };
 export function SmartListInterpretation({request, rule, viewer, onResolve, onRefine}: {request:string;rule:ListRule|null;viewer:string;onResolve:(rule:ListRule)=>void;onRefine:()=>void}) {
@@ -50,20 +52,22 @@ export function SmartListInterpretation({request, rule, viewer, onResolve, onRef
     const parsed = interpretListName(request, {term:lookup.term,field:lookup.field,rule:selected}).rule;
     if (parsed) onResolve(parsed);
   }
-  if (rule) return <div className="smart-interpretation" role="status"><strong>Let Geek sort for you</strong><p>{describeRule(rule)}.</p>
+  if (rule) return <div className="smart-interpretation smart-interpretation-ready" role="status">
+    <div className="smart-helper-heading"><span className="smart-helper-icon"><Check size={19} aria-hidden="true"/></span><strong>Ready to sort</strong></div><p>{describeRule(rule)}.</p>
     {ruleFields(rule).includes("release") && <p>Based on the first release anywhere. For TV, this means a new show, not its next season. Unconfirmed dates stay out.</p>}</div>;
   return <div className="smart-interpretation">
-    <strong>Let Geek sort for you</strong>
-    <p role="status">{request.trim() ? interpretation.message : "Choose your lists and Geek will find the titles that fit."}</p>
-    {request.trim().length >= 2 && <>
-      <Button type="button" size="sm" variant="outline" disabled={busy || aiBusy} onClick={askGeek}><Sparkles size={15}/>{aiBusy ? "Geek is thinking…" : "Ask Geek to interpret"}</Button>
-      <small>Uses free AI via OpenRouter. Only this description is sent. You’ll review the rule before saving.</small>
+    <div className="smart-helper-heading"><span className="smart-helper-icon"><CineGeekFrames aria-hidden="true"/></span><strong>Let Geek sort it</strong></div>
+    {!proposal && <>
+      <p className="smart-helper-intro">{request.trim() ? "Turn your idea into a Smart List." : "Describe the films or shows you want."}</p>
+      <div className="smart-helper-actions">
+        {request.trim().length >= 2 && <Button className="smart-helper-ask" type="button" disabled={busy || aiBusy} onClick={askGeek}><Sparkles size={16} aria-hidden="true"/>{aiBusy ? "Thinking…" : "Ask Geek"}</Button>}
+        {lookup && <Button className="smart-helper-search" type="button" variant="ghost" disabled={busy || aiBusy} onClick={() => search(lookup)}><Search size={16} aria-hidden="true"/>{busy ? "Searching…" : "Find a match"}</Button>}
+      </div>
     </>}
-    {lookup && !proposal && <Button type="button" size="sm" variant="ghost" disabled={busy || aiBusy} onClick={() => search(lookup)}><Search size={15}/>{busy ? "Finding meanings…" : "Find a match"}</Button>}
     {proposal?.kind === "suggestion" && <div className="smart-proposal" role="status">
       <strong>Here’s how I’d sort it</strong><p>{describeRule(proposal.rule)}.</p>
       {ruleFields(proposal.rule).includes("release") && <p>First release anywhere. For TV, this means a new show, not its next season.</p>}
-      <small>Check the meaning and any limits. Only titles with matching catalogue details will be included.</small>
+      <p className="smart-helper-note">Review the rule before saving.</p>
       <div><Button type="button" size="sm" onClick={() => onResolve(proposal.rule)}>Use this rule</Button>
         <Button type="button" size="sm" variant="ghost" onClick={onRefine}>Change description</Button></div>
     </div>}
@@ -78,5 +82,9 @@ export function SmartListInterpretation({request, rule, viewer, onResolve, onRef
       <strong>{choice.label}</strong>{choice.description && <small>{choice.description}</small>}
       <div>{(lookup?.field === "topic" ? ["topic" as const] : choice.roles).map(field => <Button key={field} type="button" size="sm" variant="outline" onClick={() => choose(choice, field)}>{roleNames[field]}: {choice.label}</Button>)}</div>
     </div>)}</fieldset>}
+    {request.trim().length >= 2 && <details className="smart-helper-details">
+      <summary>About this AI helper <ChevronDown size={15} aria-hidden="true"/></summary>
+      <p>Only your description is shared with {AI_DISCLOSURES.smart_lists.recipient}. Your watch history and list titles aren’t sent. You review the suggested rule before saving.</p>
+    </details>}
   </div>;
 }

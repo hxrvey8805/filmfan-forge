@@ -86,7 +86,7 @@ it('Free cannot run saved Smart Lists or activate Smart mode from a matching nam
  fireEvent.click(screen.getByRole('button',{name:'Horror'}));expect(listMetadata).not.toHaveBeenCalled();expect(screen.getByText(/Smart Lists are included in Pro/)).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'New list'}));fireEvent.change(screen.getByLabelText('List name'),{target:{value:'Comedy movies'}});
  expect(screen.getByRole('button',{name:'Pick titles'}).getAttribute('aria-pressed')).toBe('true');
- fireEvent.click(screen.getByRole('button',{name:'Smart match · Pro'}));expect(screen.queryByText('Let Geek sort for you')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Smart match · Pro'}));expect(screen.queryByText('Ready to sort')).toBeNull();expect(screen.queryByText('Let Geek sort it')).toBeNull();
 });
 it('rejects inconsistent access and permits only the default while unavailable',()=>{
  expect(readProAccess(planFixture('annual'))?.plan).toBe('annual');expect(readProAccess({...planFixture('free'),allSkins:true})).toBeNull();

@@ -24,7 +24,7 @@ const type=(label:string,text:string)=>fireEvent.change(screen.getByLabelText(la
 it('creates a combined smart list from selected sources and retains the stacked layout and posters',async()=>{
   render(<HomeLists viewer="test" shelves={shelves} onOpen={()=>{}}/>);
   tap('New list');type('List name','Romantic anime');
-  expect(screen.getByText('Let Geek sort for you')).toBeTruthy();
+  expect(screen.getByText('Ready to sort')).toBeTruthy();
   fireEvent.click(screen.getByLabelText('Choose lists'));
   fireEvent.click(screen.getByLabelText('Watch list'));
   tap('Create list');
@@ -111,7 +111,7 @@ it('asks only on demand, requires confirmation and persists the interpretation w
   vi.mocked(interpretListWithAI).mockResolvedValue(aiComedy);
   render(<HomeLists viewer="test" shelves={shelves} onOpen={()=>{}}/>);
   tap('New list');type('List name','Something funny and short');tap('Smart match');
-  expect(interpretListWithAI).not.toHaveBeenCalled();tap('Ask Geek to interpret');
+  expect(interpretListWithAI).not.toHaveBeenCalled();tap('Ask Geek');
   await screen.findByText('Here’s how I’d sort it');
   expect((screen.getByRole('button',{name:'Create list'}) as HTMLButtonElement).disabled).toBe(true);
   expect(screen.getByText(/under 90 minutes/)).toBeTruthy();
@@ -127,7 +127,7 @@ it('asks only on demand, requires confirmation and persists the interpretation w
 it('clarifies vague names while keeping nickname and source choices',async()=>{
   vi.mocked(interpretListWithAI).mockResolvedValue({kind:'clarify',reason:'vague'});
   render(<HomeLists viewer="test" shelves={shelves} onOpen={()=>{}}/>);
-  tap('New list');type('List name','Friday options');tap('Smart match');tap('Ask Geek to interpret');
+  tap('New list');type('List name','Friday options');tap('Smart match');tap('Ask Geek');
   await screen.findByRole('button',{name:'Describe what you mean'});
   expect((screen.getByRole('button',{name:'Create list'}) as HTMLButtonElement).disabled).toBe(true);
   tap('Describe what you mean');type('What belongs in this list?','Comedy movies under 90 minutes');tap('Create list');
@@ -137,7 +137,7 @@ it('discards a late AI interpretation after editing the request',async()=>{
   let finish!:(value:any)=>void;
   vi.mocked(interpretListWithAI).mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
   render(<HomeLists viewer="test" shelves={shelves} onOpen={()=>{}}/>);
-  tap('New list');type('List name','Something funny and short');tap('Smart match');tap('Ask Geek to interpret');
+  tap('New list');type('List name','Something funny and short');tap('Smart match');tap('Ask Geek');
   await act(async()=>{});
   tap('Edit matching rule');type('What belongs in this list?','Horror');
   await act(async()=>finish(aiComedy));
@@ -147,7 +147,7 @@ it('discards a late AI interpretation after editing the request',async()=>{
 it('keeps manual selection available on provider failure and does not retry automatically',async()=>{
   vi.mocked(interpretListWithAI).mockRejectedValue(Error('The free AI is busy. Try later, or use a clear matching rule.'));
   render(<HomeLists viewer="test" shelves={shelves} onOpen={()=>{}}/>);
-  tap('New list');type('List name','Something funny and short');tap('Smart match');tap('Ask Geek to interpret');
+  tap('New list');type('List name','Something funny and short');tap('Smart match');tap('Ask Geek');
   expect(await screen.findByRole('alert')).toBeTruthy();
   expect((screen.getByRole('button',{name:'Create list'}) as HTMLButtonElement).disabled).toBe(true);
   tap('Pick titles');tap('Create list');
